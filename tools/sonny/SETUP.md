@@ -1,0 +1,25 @@
+# Turning on login, Face ID, syncing, and photos
+
+The app lives in `/sonny/`. Until these steps are done it works, but saves only on the phone it is opened on.
+Never put your Claude API key or the invite code in GitHub. They only go into Cloudflare.
+
+1. Sign up at dash.cloudflare.com (the free plan is fine for one person).
+2. Create a D1 database (under Storage & databases). Name it `sonny`.
+3. Create a Worker (under Workers & Pages). Name it `sonny` and deploy the starter code.
+4. Choose Edit code, delete what is there, paste in all of `tools/sonny/worker.js`, and deploy.
+5. In the Worker's Bindings, add a D1 database. Variable name: `DB`. Database: `sonny`.
+6. In the Worker's Settings, under Variables and Secrets, add these as type Secret:
+   - `SIGNUP_CODE`: an invite code you make up. Madeleine types it once to create her account.
+   - `ANTHROPIC_API_KEY`: your Claude API key, for photo matching only.
+7. Open the Worker's address (it ends in `workers.dev`). It should say "Sonny server is running".
+8. In GitHub, edit `sonny/config.js` and put that address between the quotes.
+
+After Madeleine has made her account, delete `SIGNUP_CODE` so nobody else can sign up.
+
+Optional variables: `PHOTOS_PER_DAY` (default 40) and `MODEL` (default `claude-sonnet-5-6`).
+
+## Catalog updates
+
+GitHub checks the official Sonny Angel pages twice a week and saves anything new. To run it yourself:
+Actions tab, "Update Sonny Angel catalog", Run workflow. Secret figures are not listed on those pages, so new
+ones go in `tools/sonny/overrides.json`, or she can add them in the app.

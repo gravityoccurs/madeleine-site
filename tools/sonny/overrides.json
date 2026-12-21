@@ -1,0 +1,279 @@
+{
+ "seriesNames": {
+  "HIPPERS Harverst Series": "HIPPERS Harvest Series",
+  "HIPPERS": "HIPPERS Series",
+  "Circus Series -Join the Circus Editon-": "Circus Series: Join the Circus",
+  "NewYork Series": "New York Series",
+  "Sonny Angel Cat Christmas Series": "Cat Christmas Series",
+  "Sonny Angel Makeup Angel Series": "Makeup Angel Series",
+  "Summer Vacation Series Sun-Kissed Style": "Summer Vacation: Sun-Kissed Style",
+  "Cherry Blossom Series -Hanami Edition-": "Cherry Blossom: Hanami Edition",
+  "Cherry Blossom -Peaceful Spring Edition-": "Cherry Blossom: Peaceful Spring",
+  "Cherry Blossom -Night Version-": "Cherry Blossom: Night Version",
+  "I LOVE RAINY DAY Series": "I Love Rainy Day Series",
+  "Sonny Angel Hello Jeju": "Hello Jeju Series",
+  "Sonny Angel Enjoy the Moment": "Enjoy the Moment Series",
+  "Sonny Angel in Space Adventure Series": "Space Adventure Series",
+  "Sonny Angel in Wonderland Series": "In Wonderland Series",
+  "Sonny Angel Christmas Ornament": "Christmas Ornament Series",
+  "Love The music": "Love the Music Series",
+  "Kiss Kiss": "Kiss Kiss Series",
+  "Christmas Dinner": "Christmas Dinner Series",
+  "Dog Time": "Dog Time Series",
+  "Dinosaur": "Dinosaur Series",
+  "Home Sweet Home": "Home Sweet Home Series",
+  "Gifts of Love": "Gifts of Love Series",
+  "Charm Candy Store": "Charm Candy Store Series",
+  "Winter Wonderland": "Winter Wonderland Series",
+  "Cat Life": "Cat Life Series",
+  "Afternoon Tea": "Afternoon Tea Series",
+  "BIRTHDAY GIFT -Bear-": "Birthday Gift: Bear",
+  "It’s BANANAS！": "It's Bananas!"
+ },
+ "figureNames": {
+  "Kockerel 2017 Red": "Cockerel 2017 Red",
+  "Santa Clause": "Santa Claus",
+  "Macaron Menthe Glaclale": "Macaron Menthe Glaciale",
+  "CherryBlossom": "Cherry Blossom",
+  "MorningGlory": "Morning Glory",
+  "LilyBell": "Lily Bell"
+ },
+ "years": {
+  "Snack Series": 2025,
+  "Santa's Little Helper Series": 2025,
+  "Pumpkin Patch Series": 2025,
+  "I Love Rainy Day Series": 2025,
+  "Cherry Blossom: Hanami Edition": 2025
+ },
+ "secrets": {
+  "Cat Christmas Series": [
+   [
+    "Silver Tabby",
+    "2026/11/sa_2026catchristmas_banner_web_web_12.png"
+   ],
+   [
+    "Tortoiseshell Robby Angel",
+    "2026/11/sa_2026catchristmas_banner_web_web_13.png"
+   ]
+  ],
+  "Summer Vacation: Sun-Kissed Style": [
+   [
+    "Unicorn",
+    "2026/06/img_2026summer_12.png"
+   ],
+   [
+    "Flamingo Robby Angel",
+    "2026/06/img_2026summer_13.png"
+   ]
+  ],
+  "HIPPERS Cherry Blossom Series": [
+   [
+    "Honey Bee",
+    "2026/02/hippers_cherryblossom_banner_store_lineup07.png",
+    36
+   ]
+  ],
+  "Strawberry Love Series": [
+   [
+    "Strawberry Jam",
+    "2026/01/sa_StrawberryLove_banner_pressrelease_11.png"
+   ],
+   [
+    "Strawberry Robby Angel",
+    "2026/01/sa_StrawberryLove_banner_pressrelease_13.png"
+   ]
+  ],
+  "Advent Calendar": [
+   [
+    "White Bear",
+    "2025/11/advent_calendar_17.png"
+   ],
+   [
+    "White Robby Angel",
+    "2025/11/advent_calendar_18.png"
+   ],
+   [
+    "Red Bear",
+    ""
+   ],
+   [
+    "Red Robby Angel",
+    ""
+   ]
+  ],
+  "Santa's Little Helper Series": [
+   [
+    "Santa Claus",
+    "2025/11/littleHelper_11.png"
+   ],
+   [
+    "Reindeer Robby Angel",
+    "2025/11/littleHelper_12.png"
+   ]
+  ],
+  "Pumpkin Patch Series": [
+   [
+    "Ghost",
+    "2025/09/img_pumpkin_patch_11.png"
+   ],
+   [
+    "Witch Robby Angel",
+    "2025/09/img_pumpkin_patch_12.png"
+   ]
+  ],
+  "Snack Series": [
+   [
+    "Big Hamburger",
+    "2025/07/img_snack_17.png"
+   ],
+   [
+    "Robby Angel",
+    "2025/07/img_snack_18.png"
+   ]
+  ],
+  "I Love Rainy Day Series": [
+   [
+    "Raincoat Rabbit",
+    ""
+   ],
+   [
+    "Raincoat Robby Angel",
+    ""
+   ]
+  ],
+  "Cherry Blossom: Hanami Edition": [
+   [
+    "Cherry Tree Rabbit",
+    "2025/01/img_products_cherryblossom-hanamiedition_11.png"
+   ],
+   [
+    "Cherry Tree Robby Angel",
+    "2025/01/img_products_cherryblossom-hanamiedition_12.png"
+   ]
+  ],
+  "Kiss Kiss Series": [
+   [
+    "Lop Ear Rabbit",
+    "2025/01/img_kiss_10.png"
+   ]
+  ],
+  "Christmas Dinner Series": [
+   [
+    "Dinner Rabbit",
+    "2024/11/img_christmas_dinner_11.png"
+   ],
+   [
+    "Dinner Robby Angel",
+    "2024/11/img_christmas_dinner_12.png"
+   ]
+  ],
+  "Dog Time Series": [
+   [
+    "Doberman",
+    "2024/09/img_dog_time_20-1.png"
+   ],
+   [
+    "Bull Terrier Robby Angel",
+    "2024/09/img_dog_time_21.png"
+   ]
+  ],
+  "Dinosaur Series": [
+   [
+    "Dino Hatchling",
+    "2024/07/img_dinosaur_11.png"
+   ],
+   [
+    "Robby Angel Egg",
+    "2024/07/img_dinosaur_12.png"
+   ]
+  ],
+  "Home Sweet Home Series": [
+   [
+    "Movie Night Sonny Angel",
+    "2024/03/img_sweet_home_11.png"
+   ],
+   [
+    "Movie Night Robby Angel",
+    "2024/03/img_sweet_home_12.png"
+   ]
+  ],
+  "Gifts of Love Series": [
+   [
+    "Love Red Rabbit",
+    ""
+   ],
+   [
+    "Love Pink Rabbit",
+    ""
+   ],
+   [
+    "Love Lop Ear Rabbit",
+    ""
+   ],
+   [
+    "Chocolate Robby Angel",
+    "2024/01/img_gifts_of_love_12.png"
+   ]
+  ],
+  "Charm Candy Store Series": [
+   [
+    "Mint Rabbit",
+    "2023/12/img_candy-store_10.png"
+   ]
+  ],
+  "Christmas Ornament Series 2023": [
+   [
+    "Lop Ear Rabbit",
+    "2023/11/img_ornament2023_10.png"
+   ]
+  ],
+  "Winter Wonderland Series": [
+   [
+    "Snow Fairy Fox",
+    "2023/10/img_wonderland_10.png"
+   ],
+   [
+    "Snow Fairy Lop Ear Rabbit",
+    "2023/10/img_wonderland_11.png"
+   ],
+   [
+    "Snow Fairy Mouse",
+    "2023/10/img_wonderland_12.png"
+   ],
+   [
+    "Snowman Robby Angel",
+    "2023/10/img_wonderland_13.png"
+   ]
+  ],
+  "Japanese Good Luck": [
+   [
+    "Golden Lucky Cat",
+    ""
+   ],
+   [
+    "Daruma Robby Angel",
+    ""
+   ]
+  ],
+  "Cat Life Series": [
+   [
+    "Happy Pink",
+    "2023/05/img_cat-life_19.png"
+   ],
+   [
+    "Happy Pink Robby Angel",
+    "2023/05/img_cat-life_20.png"
+   ]
+  ],
+  "Hello Jeju Series": [
+   [
+    "Jeju Surfer",
+    "2022/09/img_hellojeju_10.png"
+   ],
+   [
+    "Dolhareubang Robby",
+    "2022/09/img_hellojeju_11.png"
+   ]
+  ]
+ }
+}
