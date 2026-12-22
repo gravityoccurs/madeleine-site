@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Our Little Corner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Every app and tool in one place.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0a1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Corner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tools/style.css">
+<link rel="stylesheet" href="../shared/motion.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bgpat" aria-hidden="true"></div>
+<div class="wrap">
+ <header class="top">
+  <a class="logo" href="./" aria-label="Hub home"><i></i><span>Corner</span></a>
+  <label class="searchbox"><span class="sr">Search</span>
+   <input class="search" id="q" type="search" placeholder="Search apps and tools" autocomplete="off" aria-label="Search apps and tools"><kbd>/</kbd></label>
+  <div class="hactions">
+   <button class="btn sq" id="gear" type="button" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
+  </div>
+  <div class="pop" id="set" hidden>
+   <h2>Theme</h2>
+   <div class="swatches" id="themes" role="group" aria-label="Theme">
+    <button class="dot" data-t="dusk" style="--s1:#8a7dff;--s2:#ff6fa5" title="Dusk" aria-label="Dusk theme"></button>
+    <button class="dot" data-t="rose" style="--s1:#ff6fa5;--s2:#c06bff" title="Rose" aria-label="Rose theme"></button>
+    <button class="dot" data-t="steel" style="--s1:#3b82f6;--s2:#22d3ee" title="Steel" aria-label="Steel theme"></button>
+    <button class="dot" data-t="forest" style="--s1:#22a05b;--s2:#a3e635" title="Forest" aria-label="Forest theme"></button>
+    <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
+   </div>
+   <label class="chk"><input type="checkbox" id="calm"> Calmer motion</label>
+   <h2 style="margin-top:14px">Hide on this device</h2>
+   <div id="hideList"></div>
+  </div>
+ </header>
+ <section class="hbhero">
+  <h1 id="hi">Hello</h1>
+  <p id="sub">Everything on ourlittlecorner.top, all in one place.</p>
+ </section>
+ <main id="groups"></main>
+ <p class="note hbfoot">Tip: add this page to your Home Screen, then open any app from here.</p>
+</div>
+<script src="../shared/motion.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

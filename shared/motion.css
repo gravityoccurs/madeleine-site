@@ -1,0 +1,48 @@
+/* Shared motion layer. Respects "Calmer motion" (data-calm) and the system reduced-motion setting. */
+html{scroll-behavior:smooth}
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:moOut .18s ease both}
+::view-transition-new(root){animation:moIn .32s cubic-bezier(.2,.9,.3,1) both}
+@keyframes moOut{to{opacity:0;transform:scale(.99)}}
+@keyframes moIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes moUp{from{opacity:0;transform:translateY(16px) scale(.985)}}
+@keyframes moDown{from{opacity:0;transform:translateY(-12px)}}
+@keyframes moFade{from{opacity:0}}
+@keyframes moDlg{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes moRip{from{opacity:.55;transform:translate(-50%,-50%) scale(0)}to{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@keyframes moWig{25%{transform:rotate(-10deg) scale(1.08)}60%{transform:rotate(8deg) scale(1.08)}}
+@keyframes moFloat{50%{transform:translateY(-4px)}}
+
+/* page intro */
+.top{animation:moDown .55s cubic-bezier(.2,.9,.3,1) backwards}
+.wrap>*:not(.top){animation:moUp .6s cubic-bezier(.2,.9,.3,1) backwards}
+.wrap>*:nth-child(2){animation-delay:.05s}.wrap>*:nth-child(3){animation-delay:.1s}.wrap>*:nth-child(4){animation-delay:.15s}
+.wrap>*:nth-child(5){animation-delay:.2s}.wrap>*:nth-child(6){animation-delay:.25s}.wrap>*:nth-child(n+7){animation-delay:.3s}
+.logo i{transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.logo:hover i{animation:moWig .6s ease}
+.hactions .btn.pri{animation:moFloat 4s ease-in-out 1.2s 2}
+
+/* switching tabs, filters, and sorts: children of the changed area rise in */
+.mo-swap>*{animation:moUp .42s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--k,0)*38ms)}
+
+/* dialogs, cook mode, timers */
+dialog[open]{animation:moDlg .34s cubic-bezier(.2,.9,.3,1)}
+dialog[open]::backdrop{animation:moFade .3s ease}
+.cook:not([hidden]){animation:moFade .3s ease}
+#timers>*{animation:moUp .35s cubic-bezier(.2,.9,.3,1) backwards}
+.dock:not([hidden]){animation:moUp .45s cubic-bezier(.2,.9,.3,1) backwards}
+
+/* press feedback */
+.btn,.seg button,.tg,.dy,.dot,.star{transition-property:transform,background,border-color,color,opacity,box-shadow;transition-duration:.18s}
+.btn:active,.seg button:active,.tg:active,.dy:active{transform:scale(.95)}
+.mo-host{position:relative;overflow:hidden}
+.mo-rip{position:absolute;width:260px;height:260px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 65%);animation:moRip .6s ease-out forwards}
+
+/* lists that appear when scrolled to */
+.mo-rv{opacity:0;transform:translateY(18px)}
+.mo-rv.mo-on{opacity:1;transform:none;transition:opacity .55s ease,transform .6s cubic-bezier(.2,.9,.3,1);transition-delay:calc(var(--k,0)*30ms)}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mo-rv{opacity:1;transform:none}.mo-rip{display:none}@view-transition{navigation:none}}
+:root[data-calm] .mo-rv{opacity:1;transform:none}
+:root[data-calm] .mo-rip{display:none}
+:root[data-calm] .top,:root[data-calm] .wrap>*,:root[data-calm] .mo-swap>*,:root[data-calm] dialog[open]{animation:none}
