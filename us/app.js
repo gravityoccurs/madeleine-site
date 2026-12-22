@@ -60,24 +60,33 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // ---------- tabs and drawing ----------
 let openList="";
 const TABS=[["plan","Plan"],["lists","Lists"]];
-function refresh(){drawTabs();drawView()}
+// Ideas used to be plans with no day. They live in a list now; keeping each id means two phones doing this can't make doubles.
+let moving=false;
+function moveIdeas(){if(moving)return;const old=of("ev").filter(x=>!x.day);if(!old.length)return;moving=true;
+ let l=of("list").find(x=>x.t.toLowerCase()==="ideas");
+ if(!l)l=col.put({id:"ideas-list",k:"list",t:"Ideas",e:"💡",who:me(),added:Date.now(),o:Date.now()});
+ old.forEach(x=>col.patch(x.id,{k:"li",list:l.id}));moving=false}
+function refresh(){moveIdeas();if(moving)return;drawTabs();drawView()}
 function drawTabs(){const n={plan:of("ev").length,lists:of("list").length};
  $("#tabs").innerHTML=TABS.map(([k,l])=>'<button data-tab="'+k+'" aria-pressed="'+(prefs.tab===k)+'">'+l+(n[k]?" <em>"+n[k]+"</em>":"")+"</button>").join("")}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;prefs.tab=b.dataset.tab;openList="";savePrefs();refresh()});
 const by=x=>x.who&&x.who!==me()?'<span class="by"> · added by '+esc(x.who)+"</span>":"";
 function drawView(){const v=$("#view");if(prefs.tab==="plan")v.innerHTML=planHTML();else v.innerHTML=listsHTML()}
 
+const site=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return"Open link"}};
+const info=x=>(x.place?'<small>📍 <a href="'+esc(mapUrl(x.place))+'" target="_blank" rel="noopener noreferrer">'+esc(x.place)+"</a></small>":"")+(x.url?'<small>🔗 <a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(site(x.url))+"</a></small>":"")+(x.note?'<small class="mute">'+esc(x.note)+"</small>":"")+(by(x)?"<small>"+by(x)+"</small>":"");
+
 function planHTML(){const t=trip(),days=tripDays();
  if(!t||!days.length)return'<section class="empty glass"><h2>Plan your time together</h2><p>Set the dates she’s here, then add what you’ll do each day. Start with whatever you already know and fill the rest in together.</p><form id="tripf" class="stack"><label class="f"><span>What’s it called?</span><input type="text" id="tN" maxlength="150" placeholder="Madeleine’s visit" value="'+esc(t?t.t:"")+'"></label><div class="grid3"><label class="f"><span>First day</span><input type="date" required id="tS" required></label><label class="f"><span>Last day</span><input type="date" required id="tE" required></label></div><p class="err" id="tErr" role="alert"></p><div class="rowf"><button class="btn pri">Start planning</button></div></form></section>';
- const tdy=ymd(new Date());let sel=prefs.day;if(sel!=="ideas"&&!days.includes(sel))sel=days.includes(tdy)?tdy:days[0];
+ const tdy=ymd(new Date());let sel=prefs.day;if(!days.includes(sel))sel=days.includes(tdy)?tdy:days[0];
  const d0=dayDiff(t.day,tdy),inside=days.includes(tdy),big=d0>0?[d0,d0===1?"day to go":"days to go"]:inside?[days.indexOf(tdy)+1,"of "+days.length+" days"]:["·","finished"];
  const evs=of("ev"),cnt=d=>evs.filter(x=>x.day===d).length;
  let h='<div class="trip glass"><div><h2>'+esc(t.t||"Our time together")+"</h2><small class=\"mute\">"+esc(fmtShort(days[0]))+(days.length>1?" to "+esc(fmtShort(days[days.length-1])):"")+'</small></div><button class="ib" data-act="trip" aria-label="Edit dates" title="Edit dates">✎</button><div class="big"><b>'+big[0]+"</b><span>"+big[1]+"</span></div></div>";
- h+='<div class="days" role="group" aria-label="Days">'+days.map(d=>'<button class="dy'+(d===tdy?" today":"")+'" data-day="'+d+'" aria-pressed="'+(d===sel)+'"><small>'+esc(parse(d).toLocaleDateString(undefined,{weekday:"short"}))+"</small><b>"+parse(d).getDate()+"</b><em>"+(cnt(d)?cnt(d)+" plan"+(cnt(d)>1?"s":""):"")+"</em></button>").join("")+'<button class="dy" data-day="ideas" aria-pressed="'+(sel==="ideas")+'"><small>Ideas</small><b>💡</b><em>'+(cnt("")?cnt("")+" saved":"")+"</em></button></div>";
- const list=evs.filter(x=>x.day===(sel==="ideas"?"":sel)).sort((a,b)=>(a.tm||"99:99").localeCompare(b.tm||"99:99")||(a.o||0)-(b.o||0));
- h+='<h3 style="font:700 18px/1.2 var(--f);margin:6px 2px 8px">'+(sel==="ideas"?"Ideas, no day yet":esc(fmtLong(sel)))+"</h3>";
- h+='<form class="qa" id="qaf" data-day="'+(sel==="ideas"?"":sel)+'"><input type="text" id="qaT" maxlength="150" placeholder="'+(sel==="ideas"?"Add an idea":"Add a plan for this day")+'" aria-label="Add a plan" autocomplete="off"><button class="btn pri">Add</button><button class="btn" type="button" data-act="addev" data-day="'+(sel==="ideas"?"":sel)+'">More details</button></form>';
- h+=list.length?'<div class="evs">'+list.map(x=>'<div class="ev glass'+(x.done?" done":"")+'"><input type="checkbox" data-done="'+esc(x.id)+'"'+(x.done?" checked":"")+' aria-label="Done"><div class="tm">'+esc(fmtTime(x.tm))+'</div><div class="eb"><div class="et">'+esc(x.t)+"</div>"+(x.place?'<small><a href="'+esc(mapUrl(x.place))+'" target="_blank" rel="noopener noreferrer">'+esc(x.place)+"</a></small>":"")+(x.url?'<small><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Open link</a></small>':"")+(x.note?"<small class=\"mute\">"+esc(x.note)+"</small>":"")+(by(x)?"<small>"+by(x)+"</small>":"")+'</div><button class="ib" data-act="editev" data-id="'+esc(x.id)+'" aria-label="Edit" title="Edit">✎</button></div>').join("")+"</div>":'<p class="none mute">Nothing here yet.</p>';
+ h+='<div class="days" role="group" aria-label="Days">'+days.map(d=>'<button class="dy'+(d===tdy?" today":"")+'" data-day="'+d+'" aria-pressed="'+(d===sel)+'"><small>'+esc(parse(d).toLocaleDateString(undefined,{weekday:"short"}))+"</small><b>"+parse(d).getDate()+"</b><em>"+(cnt(d)?cnt(d)+" plan"+(cnt(d)>1?"s":""):"")+"</em></button>").join("")+'<button class="dy" data-act="lists"><small>Lists</small><b>📝</b><em>'+(of("list").length?of("list").length+" saved":"")+"</em></button></div>";
+ const list=evs.filter(x=>x.day===sel).sort((a,b)=>(a.tm||"99:99").localeCompare(b.tm||"99:99")||(a.o||0)-(b.o||0));
+ h+='<h3 style="font:700 18px/1.2 var(--f);margin:6px 2px 8px">'+esc(fmtLong(sel))+"</h3>";
+ h+='<form class="qa" id="qaf" data-day="'+sel+'"><input type="text" id="qaT" maxlength="150" placeholder="Add a plan for this day" aria-label="Add a plan" autocomplete="off"><button class="btn pri">Add</button><button class="btn" type="button" data-act="addev" data-day="'+sel+'">More details</button></form>';
+ h+=list.length?'<div class="evs">'+list.map(x=>'<div class="ev glass'+(x.done?" done":"")+'"><input type="checkbox" data-done="'+esc(x.id)+'"'+(x.done?" checked":"")+' aria-label="Done"><div class="tm">'+esc(fmtTime(x.tm))+'</div><div class="eb"><div class="et">'+esc(x.t)+"</div>"+info(x)+'</div><button class="ib" data-act="editev" data-id="'+esc(x.id)+'" aria-label="Edit" title="Edit">✎</button></div>').join("")+"</div>":'<p class="none mute">Nothing here yet.</p>';
  return h}
 
 const SUGG=[["🎬","Movies to watch"],["🍽","Places to eat"],["📍","Things to do"],["💌","Date ideas"],["🛒","Groceries"],["🎁","Gift ideas"]];
@@ -85,8 +94,8 @@ function listsHTML(){
  if(openList){const l=col.get(openList);if(!l||l.k!=="list"){openList="";return listsHTML()}
   const items=of("li").filter(x=>x.list===l.id).sort((a,b)=>(a.done-b.done)||(b.o||0)-(a.o||0));
   return'<div class="lh"><button class="btn sq" data-act="back" aria-label="Back to lists">←</button><h2>'+esc((l.e?l.e+" ":"")+l.t)+'</h2><button class="ib" data-act="editlist" aria-label="Rename or delete" title="Rename or delete">✎</button></div>'
-   +'<form class="qa" id="liF"><input type="text" id="liT" maxlength="150" placeholder="Add something" aria-label="Add an item" autocomplete="off"><button class="btn pri">Add</button></form>'
-   +(items.length?'<div class="lis">'+items.map(x=>'<div class="li glass'+(x.done?" done":"")+'"><input type="checkbox" data-lidone="'+esc(x.id)+'"'+(x.done?" checked":"")+' aria-label="Done"><div class="lt">'+esc(x.t)+(by(x)?"<br>"+by(x):"")+'</div><button class="ib" data-lirm="'+esc(x.id)+'" aria-label="Remove" title="Remove">×</button></div>').join("")+"</div>"+(items.some(x=>x.done)?'<div class="rowf" style="margin-top:12px"><button class="btn sm" data-act="clear">Clear checked</button></div>':""):'<p class="none mute">Nothing here yet.</p>')}
+   +'<form class="qa" id="liF"><input type="text" id="liT" maxlength="150" placeholder="Add something" aria-label="Add an item" autocomplete="off"><button class="btn pri">Add</button><button class="btn" type="button" data-act="addli">More details</button></form>'
+   +(items.length?'<div class="lis">'+items.map(x=>'<div class="li glass'+(x.done?" done":"")+'"><input type="checkbox" data-lidone="'+esc(x.id)+'"'+(x.done?" checked":"")+' aria-label="Done"><div class="eb lt"><div class="et">'+esc(x.t)+"</div>"+info(x)+'</div><button class="ib" data-act="editli" data-id="'+esc(x.id)+'" aria-label="Edit" title="Edit">✎</button><button class="ib" data-lirm="'+esc(x.id)+'" aria-label="Remove" title="Remove">×</button></div>').join("")+"</div>"+(items.some(x=>x.done)?'<div class="rowf" style="margin-top:12px"><button class="btn sm" data-act="clear">Clear checked</button></div>':""):'<p class="none mute">Nothing here yet.</p>')}
  const ls=of("list").sort((a,b)=>(a.o||0)-(b.o||0)||a.added-b.added);
  return(ls.length?'<div class="lg">'+ls.map(l=>{const it=of("li").filter(x=>x.list===l.id),open=it.filter(x=>!x.done).length;return'<button class="lc glass" data-list="'+esc(l.id)+'"><span class="em">'+esc(l.e||"📝")+"</span><b>"+esc(l.t)+"</b><small class=\"mute\">"+(it.length?open+" to do · "+it.length+" total":"Empty")+"</small></button>"}).join("")+"</div>":"")
   +'<section class="empty glass"><h2>'+(ls.length?"New list":"Shared lists")+"</h2><p>"+(ls.length?"Start another one.":"Things to watch, eat, and do. Both of you can add to them and check things off.")+'</p><div class="starter">'+SUGG.filter(s=>!ls.some(l=>l.t.toLowerCase()===s[1].toLowerCase())).map(s=>'<button class="tg" data-newlist="'+esc(s[1])+'" data-e="'+s[0]+'">'+s[0]+" "+esc(s[1])+"</button>").join("")+'</div><div class="rowf"><button class="btn pri" data-act="newlist">Make your own</button></div></section>'}
@@ -99,7 +108,7 @@ $("#view").addEventListener("submit",e=>{e.preventDefault();
  if(e.target.id==="liF"){const i=$("#liT"),t=i.value.trim();if(!t)return;col.put({k:"li",t,list:openList,who:me(),added:Date.now(),o:Date.now()});i.value="";setTimeout(()=>{const n=$("#liT");n&&n.focus()},0)}});
 $("#view").addEventListener("change",e=>{const d=e.target.dataset;if(d.done){const x=col.get(d.done);x&&col.patch(x.id,{done:x.done?0:1})}if(d.lidone){const x=col.get(d.lidone);x&&col.patch(x.id,{done:x.done?0:1})}});
 $("#view").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.day!==undefined&&b.classList.contains("dy")){prefs.day=d.day;savePrefs();drawView();return}
+ if(d.day!==undefined&&b.classList.contains("dy")&&!d.act){prefs.day=d.day;savePrefs();drawView();return}
  if(d.list){openList=d.list;drawView();return}
  if(d.newlist){col.put({k:"list",t:d.newlist,e:d.e,who:me(),added:Date.now(),o:Date.now()});return}
  if(d.lirm){col.remove(d.lirm);return}
@@ -109,17 +118,23 @@ $("#view").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
  else if(a==="clear")of("li").filter(x=>x.list===openList&&x.done).forEach(x=>col.remove(x.id));
  else if(a==="trip")openItem("trip",trip());
  else if(a==="addev")openItem("ev",null,{day:d.day});
- else if(a==="editev")openItem("ev",col.get(d.id))});
+ else if(a==="editev")openItem("ev",col.get(d.id));
+ else if(a==="lists"){prefs.tab="lists";openList="";savePrefs();refresh()}
+ else if(a==="addli")openItem("li",null,{list:openList,t:$("#liT").value.trim()});
+ else if(a==="editli")openItem("li",col.get(d.id))});
 
 // ---------- dialog ----------
 let ed={kind:"",id:""};
 const f=(label,inner)=>'<label class="f"><span>'+label+"</span>"+inner+"</label>";
 const inp=(id,v,more="")=>'<input type="text" id="'+id+'" value="'+esc(v||"")+'" '+more+">";
 function openItem(kind,x,pre){ed={kind,id:x?x.id:""};const d=x||pre||{};let h="";
- if(kind==="ev"){const days=tripDays();h=f("What",inp("iT",d.t,'maxlength="150" required'))+'<div class="grid3">'+f("Day",'<select id="iDay"><option value="">Ideas (no day yet)</option>'+days.map(s=>'<option value="'+s+'"'+(s===d.day?" selected":"")+">"+esc(fmtShort(s))+"</option>").join("")+"</select>")+f("Time",'<input type="time" id="iTm" value="'+esc(d.tm||"")+'">')+"<span></span></div>"+f("Where (opens in Maps)",inp("iPlace",d.place,'maxlength="150"'))+f("Link",'<input type="url" id="iUrl" inputmode="url" placeholder="https://" value="'+esc(d.url||"")+'" autocapitalize="none" spellcheck="false">')+f("Note",'<textarea id="iNote" rows="2" maxlength="400">'+esc(d.note||"")+"</textarea>")}
+ const dayOpts=(sel,none)=>(none?'<option value="">'+none+"</option>":"")+tripDays().map(v=>'<option value="'+v+'"'+(v===sel?" selected":"")+">"+esc(fmtShort(v))+"</option>").join("");
+ const extra=()=>f("Where (opens in Maps)",inp("iPlace",d.place,'maxlength="150"'))+f("Website",inp("iUrl",d.url,'inputmode="url" maxlength="500" placeholder="https://" autocapitalize="none" autocorrect="off" spellcheck="false"'))+f("Note",'<textarea id="iNote" rows="2" maxlength="400">'+esc(d.note||"")+"</textarea>");
+ if(kind==="ev")h=f("What",inp("iT",d.t,'maxlength="150" required'))+'<div class="grid3">'+f("Day",'<select id="iDay">'+dayOpts(d.day)+"</select>")+f("Time",'<input type="time" id="iTm" value="'+esc(d.tm||"")+'">')+"<span></span></div>"+extra();
+ else if(kind==="li")h=f("What",inp("iT",d.t,'maxlength="150" required'))+extra()+f("List",'<select id="iList">'+of("list").map(l=>'<option value="'+esc(l.id)+'"'+(l.id===d.list?" selected":"")+">"+esc((l.e?l.e+" ":"")+l.t)+"</option>").join("")+"</select>")+(tripDays().length?f("Move to a day in the plan",'<select id="iDay">'+dayOpts("","Keep it on the list")+"</select>"):"");
  else if(kind==="list")h=f("Name",inp("iT",d.t,'maxlength="150" required'))+f("Emoji (optional)",inp("iE",d.e,'maxlength="4" placeholder="🎬"'));
  else h=f("Name",inp("iT",d.t,'maxlength="150" placeholder="Madeleine’s visit"'))+'<div class="grid3">'+f("First day",'<input type="date" required id="iDay" value="'+esc(d.day||"")+'" required>')+f("Last day",'<input type="date" required id="iEnd" value="'+esc(d.end||"")+'" required>')+"<span></span></div>";
- $("#iH").textContent=({ev:["Add a plan","Edit plan"],list:["New list","Edit list"],trip:["Dates","Dates"]})[kind][x?1:0];
+ $("#iH").textContent=({ev:["Add a plan","Edit plan"],li:["Add to list","Edit item"],list:["New list","Edit list"],trip:["Dates","Dates"]})[kind][x?1:0];
  $("#fItem").innerHTML=h+'<p class="err" id="iErr" role="alert"></p><div class="acts">'+(x&&kind!=="trip"?'<button type="button" class="btn danger" id="iDel">Delete</button>':"")+'<button type="button" class="btn" id="iX">Cancel</button><button class="btn pri">Save</button></div>';
  $("#iX").onclick=()=>$("#dItem").close();
  if($("#iDel"))$("#iDel").onclick=()=>{const b=$("#iDel");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to delete";setTimeout(()=>{b.dataset.sure="";b.textContent="Delete"},3500);return}
@@ -128,8 +143,12 @@ function openItem(kind,x,pre){ed={kind,id:x?x.id:""};const d=x||pre||{};let h=""
 $("#fItem").addEventListener("submit",e=>{e.preventDefault();const k=ed.kind,g=id=>{const el=$("#"+id);return el?el.value.trim():""},err=$("#iErr");
  if(k==="trip"){const s=g("iDay"),en=g("iEnd");if(!s||!en||en<s){err.textContent="Pick both dates, with the last day on or after the first.";return}if(dayDiff(en,s)>39){err.textContent="That’s more than 40 days.";return}col.patch("trip",{t:g("iT")||"Our time together",day:s,end:en});$("#dItem").close();return}
  const t=g("iT");if(!t){err.textContent="Give it a name.";return}
- if(k==="ev"){const url=g("iUrl");if(url&&!/^https:\/\//i.test(url)){err.textContent="The link needs to start with https://";return}
-  const base={t,day:g("iDay"),tm:g("iTm"),place:g("iPlace"),url,note:g("iNote")};prefs.day=base.day||"ideas";savePrefs();if(ed.id)col.patch(ed.id,base);else col.put({k:"ev",...base,who:me(),added:Date.now(),o:Date.now()})}
+ if(k==="ev"||k==="li"){let url=g("iUrl");if(url){url=/^https?:\/\//i.test(url)?url.replace(/^http:/i,"https:").replace(/^https:/i,"https:"):"https://"+url;
+   if(!/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(url)||url.length>500){err.textContent="That website doesn’t look right. Try pasting the whole address.";return}}
+  const base={t,place:g("iPlace"),url,note:g("iNote")},fresh={who:me(),added:Date.now(),o:Date.now()};
+  if(k==="ev"){Object.assign(base,{day:g("iDay"),tm:g("iTm")});prefs.day=base.day;savePrefs()}
+  else{base.list=g("iList");const day=g("iDay");if(day){Object.assign(base,{k:"ev",day,list:""});prefs.day=day;savePrefs()}else openList=base.list;const q=$("#liT");q&&(q.value="")}
+  if(ed.id)col.patch(ed.id,base);else col.put({k,...base,...fresh})}
  else{if(ed.id)col.patch(ed.id,{t,e:g("iE")});else col.put({k:"list",t,e:g("iE"),who:me(),added:Date.now(),o:Date.now()})}
  $("#dItem").close();toast("Saved")});
 $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
