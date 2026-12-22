@@ -70,3 +70,9 @@ The Us app (`/us/`) shares a trip itinerary and lists between you and the person
 The shared pet game needs the newest `worker.js`: open `tools/sonny/worker.js`, copy all of it, paste it over the code in the Cloudflare Worker, and Deploy. It makes its own table. No new secrets.
 The pet belongs to the linked pair (the same link the Us and Anime apps use). A pet adopted before linking moves in with the pair.
 Game rules live in `pet/engine.js`. After changing them, run `python3 tools/sonny/embed-pet.py` and paste the Worker again.
+
+### Phone notifications
+
+Voucher and partner alerts work as soon as the newest `worker.js` is deployed. The signing key makes itself and lives in the database.
+Care, sickness, and streak reminders need an hourly timer: Workers & Pages, the sonny Worker, Settings, Triggers, Cron Triggers, add `0 * * * *`. It can take up to 15 minutes to start.
+On iPhone, notifications only work from a Home Screen app (iOS 16.4 or later).

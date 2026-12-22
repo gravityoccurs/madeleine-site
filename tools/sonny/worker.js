@@ -274,6 +274,8 @@ const setup = db => ready ||= db.batch([
   'CREATE TABLE IF NOT EXISTS store_items (user TEXT, coll TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (user, coll, id))',
   'CREATE INDEX IF NOT EXISTS store_by_sync ON store_items (user, coll, s)',
   'CREATE TABLE IF NOT EXISTS pet_games (owner TEXT PRIMARY KEY, v INTEGER, data TEXT)',
+  'CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user TEXT, p256dh TEXT, auth TEXT, tz TEXT, care INTEGER DEFAULT 1, partner INTEGER DEFAULT 1, at INTEGER)',
+  'CREATE TABLE IF NOT EXISTS push_kv (k TEXT PRIMARY KEY, v TEXT)',
 ].map(q => db.prepare(q))).catch(e => { ready = null; throw e; });
 
 // Counts attempts under a key and refuses past the limit.
@@ -525,9 +527,83 @@ const dataB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s 
 async function acceptLink(db, from, to) {
   await db.batch([db.prepare('UPDATE together_links SET ok = 1 WHERE a = ? AND b = ?').bind(from, to), db.prepare('DELETE FROM together_links WHERE ok = 0 AND (a IN (?1, ?2) OR b IN (?1, ?2))').bind(from, to)]);
 }
+// Phone notifications (Web Push). The signing key is made once and kept in the database, so there is no secret to set up.
+// Message contents are encrypted for the one device they are going to (RFC 8291), so Apple and Google only pass them along.
+const PUSH_HOST = /^(web\.push\.apple\.com|[\w-]+\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)$/;
+const joinBytes = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const P256 = { name: 'ECDH', namedCurve: 'P-256' }, ES = { name: 'ECDSA', namedCurve: 'P-256' };
+async function pushKeys(db) {
+  const get = async () => (await db.prepare("SELECT v FROM push_kv WHERE k = 'vapid'").first())?.v;
+  let v = await get();
+  if (!v) {
+    const k = await crypto.subtle.generateKey(ES, true, ['sign', 'verify']);
+    await db.prepare("INSERT INTO push_kv (k, v) VALUES ('vapid', ?) ON CONFLICT(k) DO NOTHING").bind(JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', k.privateKey), pub: b64(await crypto.subtle.exportKey('raw', k.publicKey)) })).run();
+    v = await get();
+  }
+  return JSON.parse(v);
+}
+async function sealPush(sub, text) {
+  const ua = unb64(sub.p256dh), auth = unb64(sub.auth), kp = await crypto.subtle.generateKey(P256, true, ['deriveBits']), mine = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)), salt = crypto.getRandomValues(new Uint8Array(16));
+  const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', ua, P256, false, []) }, kp.privateKey, 256));
+  const hkdf = async (ikm, slt, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: slt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+  const ikm = await hkdf(secret, auth, joinBytes(enc.encode('WebPush: info\0'), ua, mine), 32);
+  const cek = await hkdf(ikm, salt, enc.encode('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(ikm, salt, enc.encode('Content-Encoding: nonce\0'), 12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']), joinBytes(enc.encode(text), new Uint8Array([2]))));
+  return joinBytes(salt, new Uint8Array([0, 0, 16, 0, mine.length]), mine, ct);
+}
+async function pushTo(db, subs, msg) { // returns how many devices accepted it
+  if (!subs.length) return 0;
+  const keys = await pushKeys(db), k = await crypto.subtle.importKey('jwk', keys.priv, ES, false, ['sign']), part = o => b64(enc.encode(JSON.stringify(o)));
+  const sent = await Promise.all(subs.map(async sub => {
+    try {
+      const head = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({ aud: new URL(sub.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://ourlittlecorner.top' });
+      const jwt = head + '.' + b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, enc.encode(head)));
+      const r = await fetch(sub.endpoint, { method: 'POST', redirect: 'manual', headers: { authorization: `vapid t=${jwt}, k=${keys.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '43200', urgency: 'normal', topic: msg.tag }, body: await sealPush(sub, JSON.stringify(msg)) });
+      if (r.status === 404 || r.status === 410) await db.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(sub.endpoint).run(); // turned off on that device
+      else if (!r.ok) console.log('push refused', r.status, (await r.text().catch(() => '')).slice(0, 200));
+      return r.ok ? 1 : 0;
+    } catch (e) { console.log('push failed', e.message); return 0; }
+  }));
+  return sent.reduce((a, b) => a + b, 0);
+}
+const subsOf = async (db, user, kind) => (await db.prepare(`SELECT * FROM push_subs WHERE user = ? AND ${kind} = 1`).bind(user).all()).results;
+const hourIn = (now, tz) => { try { return +new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(now)); } catch { return 12; } };
+const awake = (now, tz) => { const h = hourIn(now, tz); return h >= 9 && h < 22; }; // no reminders at night
+// What the other person should hear about right away. Voucher wording stays out, since lock screens are visible to others.
+async function petTell(db, me, s, body, ev, now) {
+  const to = Object.keys(s.m).find(u => u !== me.id); if (!to) return;
+  const who = me.shown, pet = s.pets[s.active].name; let m = null, quiet = false;
+  if (body.a === 'redeem') m = { title: who + ' redeemed a voucher!', body: 'Open the game to see what you owe.', tag: 'voucher', url: '/pet/#rewards' };
+  else if (body.a === 'give') m = { title: 'Voucher marked done', body: who + ' marked one of your vouchers as done.', tag: 'voucher-done', url: '/pet/#rewards' };
+  else if (ev.some(e => e.e === 'team')) m = { title: 'You both did it!', body: `Everyone finished ${pet}’s tasks today. You each got 15 bonus gems.`, tag: 'team', url: '/pet/' }, quiet = true;
+  else if (ev.some(e => e.e === 'tasks')) m = { title: who + ' finished today’s tasks', body: `Finish yours too and you each get 15 bonus gems.`, tag: 'team', url: '/pet/' }, quiet = true;
+  if (m) await pushTo(db, (await subsOf(db, to, 'partner')).filter(x => !quiet || awake(now, x.tz)), m);
+}
+// Runs once an hour from a Cron Trigger: hungry, sick, or a streak about to end. At most one care reminder every 8 hours each.
+async function petReminders(db, now) {
+  await setup(db);
+  await db.prepare("INSERT INTO push_kv (k, v) VALUES ('cron', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(String(now)).run();
+  const users = new Map(); for (const x of (await db.prepare('SELECT * FROM push_subs WHERE care = 1').all()).results) users.set(x.user, [...(users.get(x.user) || []), x]);
+  for (const [user, subs] of users) try {
+    const up = subs.filter(x => awake(now, x.tz)); if (!up.length) continue;
+    const lk = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(user).first();
+    const row = await db.prepare('SELECT data FROM pet_games WHERE owner = ?').bind(lk ? 'us:' + [lk.a, lk.b].sort().join('|') : 'one:' + user).first(); if (!row) continue;
+    const s = JSON.parse(row.data); if (!s.m[user]) continue; PetEngine.tick(s, now);
+    const pet = s.pets[s.active].name, st = s.st, late = hourIn(now, up[0].tz) >= 19, low = [['food', 'is hungry'], ['water', 'is thirsty'], ['love', 'misses you'], ['fun', 'is bored'], ['clean', 'needs a bath']].filter(([k]) => st[k] < 20).sort((a, b) => st[a[0]] - st[b[0]]);
+    let m = null, key = 'care';
+    if (s.sick) m = { title: pet + ' is sick', body: 'Give them medicine or some free soup to help them feel better.', tag: 'care', url: '/pet/' };
+    else if (late && !s.day.counted && s.streak.n >= 2 && Math.round((Date.parse(s.day.d) - Date.parse(s.streak.last)) / DAY) === 1) { key = 'streak'; m = { title: `Your ${s.streak.n}-day streak ends tonight`, body: `Any 3 tasks with ${pet} will save it.`, tag: 'streak', url: '/pet/' }; }
+    else if (low.length) m = { title: `${pet} ${low[0][1]}`, body: low.length > 1 ? `They could use some care. ${low.length} things are running low.` : 'A quick visit will cheer them up.', tag: 'care', url: '/pet/' };
+    if (!m) continue;
+    const k = `last:${key}:${user}`, last = +(await db.prepare('SELECT v FROM push_kv WHERE k = ?').bind(k).first())?.v || 0;
+    if (now - last < (s.sick ? 20 : key === 'streak' ? 12 : 8) * 3600000) continue;
+    await db.prepare('INSERT INTO push_kv (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = ?2').bind(k, String(now)).run();
+    await pushTo(db, up, m);
+  } catch (e) { console.log('reminder failed', e.stack || e); }
+}
 // Pet game: one saved game per linked pair (or per person until they link up). A solo pet moves in with the pair when they link.
 const petRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-async function petGame(db, me, body, now) {
+async function petGame(db, me, body, now, later) {
   const get = o => db.prepare('SELECT v, data FROM pet_games WHERE owner = ?').bind(o).first();
   const lk = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(me.id).first();
   const solo = 'one:' + me.id, owner = lk ? 'us:' + [lk.a, lk.b].sort().join('|') : solo, other = lk ? (lk.a === me.id ? lk.b : lk.a) : null;
@@ -549,11 +625,11 @@ async function petGame(db, me, body, now) {
     if (body.a === 'state' || body.a === 'adopt') { PetEngine.tick(s, now); if (!joined) return out(s, row.v); }
     else ev = PetEngine.act(s, me.id, body, now, petRandom);
     const r = await db.prepare('UPDATE pet_games SET v = v + 1, data = ? WHERE owner = ? AND v = ?').bind(JSON.stringify(s), owner, row.v).run();
-    if (r.meta.changes === 1) return out(s, row.v + 1, ev);
+    if (r.meta.changes === 1) { if (ev.length || body.a === 'give') later(petTell(db, me, s, body, ev, now)); return out(s, row.v + 1, ev); }
   }
   throw new Oops(409, 'You both tapped at once. Try again.');
 }
-async function handle(req, env, path, origins) {
+async function handle(req, env, path, origins, later) {
   const db = env.DB; need(db, 500, 'The database is not connected yet.'); await setup(db);
   const len = +(req.headers.get('content-length') || 0); need(len < 5000000, 413, 'That is too large.');
   const body = await req.json().catch(() => ({})), ip = req.headers.get('cf-connecting-ip') || 'local', now = Date.now();
@@ -653,9 +729,21 @@ async function handle(req, env, path, origins) {
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
   }
+  if (path === '/push/key') { const c = await db.prepare("SELECT v FROM push_kv WHERE k = 'cron'").first(); return { key: (await pushKeys(db)).pub, reminders: !!c && now - +c.v < 3 * 3600000 }; }
+  if (path === '/push/on') { // this device wants notifications
+    await limit(db, 'pu:' + me.id, 60, 900000, slow);
+    const e = String(body.endpoint || ''), p256dh = String(body.p256dh || ''), auth = String(body.auth || ''); let u; try { u = new URL(e); } catch { /* checked next */ }
+    need(u && u.protocol === 'https:' && !u.port && !u.username && PUSH_HOST.test(u.hostname) && e.length < 1500, 400, 'This browser’s notifications aren’t supported.');
+    need(/^B[\w-]{86}$/.test(p256dh) && /^[\w-]{22}$/.test(auth), 400, 'This browser’s notifications aren’t supported.');
+    await db.prepare('INSERT INTO push_subs (endpoint, user, p256dh, auth, tz, care, partner, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(endpoint) DO UPDATE SET user = ?2, p256dh = ?3, auth = ?4, tz = ?5, care = ?6, partner = ?7, at = ?8').bind(e, me.id, p256dh, auth, String(body.tz || 'America/Chicago').slice(0, 60), body.care === false ? 0 : 1, body.partner === false ? 0 : 1, now).run();
+    await db.prepare('DELETE FROM push_subs WHERE user = ?1 AND endpoint NOT IN (SELECT endpoint FROM push_subs WHERE user = ?1 ORDER BY at DESC LIMIT 8)').bind(me.id).run();
+    if (!body.hello) return { ok: true };
+    return { ok: true, sent: await pushTo(db, [{ endpoint: e, p256dh, auth }], { title: 'Notifications are on', body: 'You’ll hear from your pet here.', tag: 'hello', url: '/pet/' }) };
+  }
+  if (path === '/push/off') { await db.prepare('DELETE FROM push_subs WHERE endpoint = ? AND user = ?').bind(String(body.endpoint || ''), me.id).run(); return { ok: true }; }
   if (path === '/pet') {
     await limit(db, 'pg:' + me.id, 1500, 900000, 'That’s a lot of taps. Try again in a few minutes.');
-    try { return await petGame(db, me, body && typeof body === 'object' ? body : {}, now); } catch (e) { if (e instanceof PetEngine.PetError) throw new Oops(400, e.message); throw e; }
+    try { return await petGame(db, me, body && typeof body === 'object' ? body : {}, now, later); } catch (e) { if (e instanceof PetEngine.PetError) throw new Oops(400, e.message); throw e; }
   }
   if (path === '/her/preview' || path === '/her/image') { // fills in a wish from a shop link; the picture comes back so the app can shrink and keep its own copy
     await limit(db, 'hp:' + me.id, 80, 900000, 'Too many lookups. Try again in a few minutes.');
@@ -813,12 +901,14 @@ async function handle(req, env, path, origins) {
 }
 
 export default {
-  async fetch(req, env) {
+  async scheduled(event, env) { if (env.DB) await petReminders(env.DB, Date.now()); },
+  async fetch(req, env, ctx) {
+    const later = p => ctx.waitUntil(p.catch(e => console.log(e.stack || e)));
     const origins = (env.ORIGINS || 'https://ourlittlecorner.top').split(',').map(s => s.trim()), o = req.headers.get('origin');
     const headers = { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Origin', ...(origins.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST', 'access-control-max-age': '86400' } : {}) };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (req.method !== 'POST') return new Response('{"status":"Sonny server is running"}', { headers });
-    try { return new Response(JSON.stringify(await handle(req, env, new URL(req.url).pathname, origins)), { headers }); }
+    try { return new Response(JSON.stringify(await handle(req, env, new URL(req.url).pathname, origins, later)), { headers }); }
     catch (e) { if (!(e instanceof Oops)) console.log(e.stack || e); return new Response(JSON.stringify({ error: e instanceof Oops ? e.message : 'Something went wrong. Please try again.' }), { status: e.status || 500, headers }); }
   },
 };
