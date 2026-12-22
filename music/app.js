@@ -83,7 +83,8 @@ async function ask(more){
   const have=[...draft.songs,...sugs].slice(-80).map(s=>({title:s.title,artist:s.artist}));
   const r=await call("/music/suggest",{prompt,like,skip:skips.slice(-80),have,count});
   if(r.read){$("#read").innerHTML="<b>How I’m hearing it:</b> "+esc(r.read);$("#read").hidden=false}
-  const picks=r.songs||[],need=picks.filter(p=>!p.preview);
+  const old=r.v!==2,picks=r.songs||[],need=picks.filter(p=>!p.preview);
+  if(old&&!picks.length){$("#msg").className="msg bad";$("#msg").textContent="The server is still running the old version, which can’t find songs. Paste the newest tools/sonny/worker.js into your Cloudflare Worker, then try again.";return}
   $("#msg").textContent="Finding previews…";
   const {out,errs}=need.length?await resolveAll(need):{out:[],errs:[]};let k=0;
   const seen=new Set([...sugs,...draft.songs].map(s=>s.id)),got=[],miss=[];
@@ -94,7 +95,8 @@ async function ask(more){
   let m=got.length?"Found "+got.length+" song"+(got.length>1?"s":"")+".":"Nothing new came back. Try describing it a different way.";
   if(errs.length)m+=" Apple’s preview search didn’t respond for "+errs.length+" song"+(errs.length>1?"s":"")+" ("+errs[0]+"), so they show without previews. Press “Find songs” again to retry.";
   else if(miss.length)m+=" "+miss.length+" couldn’t be matched to a playable preview and show without one.";
-  $("#msg").className=errs.length?"msg bad":"msg";$("#msg").textContent=m;
+  if(old)m+=" The server is on an older version, so suggestions aren’t matched by sound yet. Paste the newest tools/sonny/worker.js into Cloudflare to fix that.";
+  $("#msg").className=errs.length||old?"msg bad":"msg";$("#msg").textContent=m;
  }catch(e){$("#msg").className="msg bad";$("#msg").textContent=e.message}
  finally{busy=false;$("#find").disabled=$("#more").disabled=false;draw()}}
 $("#find").onclick=()=>ask(false);$("#more").onclick=()=>ask(true);
