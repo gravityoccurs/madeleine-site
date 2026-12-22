@@ -85,6 +85,25 @@
  <div class="acts"><button class="btn" id="aX" type="button">Cancel</button><button class="btn" id="aMine" type="button">Type it myself</button><button class="btn" id="aReview" type="button" disabled>Review first</button><button class="btn pri" id="aSave" type="button" disabled>Save recipe</button></div>
 </dialog>
 
+<dialog class="ocdlg wide" id="dSubs" aria-label="Get substitutions">
+ <h2>Get substitutions</h2>
+ <p class="mute">Gemini looks at the whole recipe and suggests swaps that work in it.</p>
+ <ol class="steps3">
+  <li><b>Copy the prompt.</b>
+   <label class="f"><span>Anything it should know? (optional)</span><input type="text" id="sNeed" placeholder="I’m out of heavy cream, or make it dairy-free" maxlength="300"></label>
+   <div class="rowf"><button class="btn pri" id="sCopy" type="button">Copy prompt for Gemini</button><button class="btn sm" id="sSee" type="button">Show the prompt</button></div>
+   <textarea id="sPrompt" readonly hidden rows="10" aria-label="The prompt"></textarea>
+  </li>
+  <li><b>Paste it into Gemini</b> and send it.</li>
+  <li><b>Paste Gemini’s answer here.</b>
+   <textarea id="sPaste" rows="6" placeholder="Paste the whole answer, including the { and }" spellcheck="false"></textarea>
+   <p class="note" id="sMsg" role="status"></p>
+  </li>
+ </ol>
+ <p class="mute">Gemini can get things wrong, so check labels yourself if someone has an allergy.</p>
+ <div class="acts"><button class="btn" id="sX" type="button">Cancel</button><button class="btn pri" id="sSave" type="button" disabled>Save swaps</button></div>
+</dialog>
+
 <dialog class="ocdlg wide" id="dEdit" aria-label="Edit recipe">
  <h2 id="eH">New recipe</h2>
  <form id="fEdit" method="dialog" class="stack">

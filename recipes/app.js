@@ -44,21 +44,34 @@ function parseIngLine(line){let s=String(line).trim().replace(/^[-*•]\s+/,"");
 const linesToIng=text=>{const out=[];let g="";for(const l of String(text).split(/\n/)){if(/^\s*#/.test(l)){g=l.replace(/^\s*#+\s*/,"").trim().slice(0,40);continue}const p=parseIngLine(l);if(p){p.group=g;out.push(p)}}return out};
 const ingToLines=ing=>{let g=null,out=[];for(const i of ing){if((i.group||"")!==g){g=i.group||"";if(g)out.push("## "+g)}out.push(ingText(i))}return out.join("\n")};
 const cleanSteps=text=>String(text).split(/\n+/).map(s=>s.trim().replace(/^(?:step\s*)?\d+[.):]\s*/i,"")).filter(Boolean);
+// Swaps: other things that can stand in for an ingredient, each with its own amount for the whole recipe.
+const oneSub=y=>{if(typeof y==="string"){const p=parseIngLine(y);return p&&{amount:p.amount,unit:p.unit,item:p.item.slice(0,140),note:p.note.slice(0,200)}}
+ if(!y||typeof y!=="object")return null;const t=v=>String(v??"").trim(),item=t(y.item||y.name||y.use||y.ingredient);return item?{amount:toNum(y.amount??y.qty??y.quantity),unit:normUnit(y.unit),item:item.slice(0,140),note:t(y.note||y.notes||y.effect).slice(0,200)}:null};
+const readSubs=v=>(Array.isArray(v)?v:v?[v]:[]).map(oneSub).filter(Boolean).slice(0,5);
+const withSubs=(i,subs)=>{const {subs:_,...rest}=i;return subs&&subs.length?{...rest,subs}:rest};
+const nameKey=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 function fromObj(o){const t=x=>String(x??"").trim(),arr=Array.isArray(o.ingredients)?o.ingredients:Array.isArray(o.ing)?o.ing:[],ing=[];let g="";
  for(const x of arr){if(typeof x==="string"){if(/^\s*#/.test(x)){g=x.replace(/^\s*#+\s*/,"").trim();continue}const p=parseIngLine(x);if(p){p.group=g;ing.push(p)}}
-  else if(x&&typeof x==="object"){const item=t(x.item||x.name||x.ingredient);if(item)ing.push({group:t(x.group||x.section).slice(0,40),amount:toNum(x.amount??x.qty??x.quantity),unit:normUnit(x.unit),item:item.slice(0,140),note:t(x.note||x.notes||x.prep).slice(0,140)})}}
+  else if(x&&typeof x==="object"){const item=t(x.item||x.name||x.ingredient);if(item)ing.push({group:t(x.group||x.section).slice(0,40),amount:toNum(x.amount??x.qty??x.quantity),unit:normUnit(x.unit),item:item.slice(0,140),note:t(x.note||x.notes||x.prep).slice(0,140),...(z=>z.length?{subs:z}:{})(readSubs(x.subs||x.substitutions||x.substitutes))})}}
  const sr=Array.isArray(o.steps)?o.steps:Array.isArray(o.instructions)?o.instructions:typeof o.steps==="string"?o.steps.split(/\n+/):typeof o.instructions==="string"?o.instructions.split(/\n+/):[];
  const steps=sr.map(s=>t(s&&typeof s==="object"?s.text||s.step:s).replace(/^(?:step\s*)?\d+[.):]\s*/i,"")).filter(Boolean);
  const tags=(Array.isArray(o.tags)?o.tags:String(o.tags||"").split(",")).map(x=>t(x).toLowerCase().slice(0,24)).filter(Boolean);
  return{title:t(o.title||o.name).slice(0,120),desc:t(o.description||o.desc).slice(0,400),servings:Math.min(999,mins(o.servings??o.serves)),prep:Math.min(9999,mins(o.prepMinutes??o.prep)),cook:Math.min(9999,mins(o.cookMinutes??o.cook)),tags:[...new Set(tags)].slice(0,12),ing:ing.slice(0,120),steps:steps.slice(0,80),tips:(Array.isArray(o.tips)?o.tips.map(t).join("\n"):t(o.tips)).slice(0,3000)}}
-function parseRecipeText(text){let s=String(text||"").trim();if(!s)return{};
- const f=/```(?:json)?\s*([\s\S]*?)```/i.exec(s);if(f)s=f[1].trim();const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a<0||b<a)return{err:"I can’t find a recipe in that. Paste Gemini’s whole answer, including the { at the start and the } at the end."};
+function readJson(text,what){let s=String(text||"").trim();if(!s)return{};
+ const f=/```(?:json)?\s*([\s\S]*?)```/i.exec(s);if(f)s=f[1].trim();const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a<0||b<a)return{err:"I can’t find "+what+" in that. Paste Gemini’s whole answer, including the { at the start and the } at the end."};
  s=s.slice(a,b+1);let o=null;
  for(const fix of [x=>x,x=>x.replace(/,\s*([}\]])/g,"$1"),x=>x.replace(/,\s*([}\]])/g,"$1").replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'")]){try{o=JSON.parse(fix(s));break}catch{}}
- if(!o||typeof o!=="object")return{err:"I found something that looks like a recipe, but I can’t read it. Make sure you copied the whole code block, then paste it again."};
+ if(!o||typeof o!=="object")return{err:"I found something that looks like "+what+", but I can’t read it. Make sure you copied the whole code block, then paste it again."};
+ return{o}}
+function parseRecipeText(text){const {o,err}=readJson(text,"a recipe");if(!o)return err?{err}:{};
  const rec=fromObj(o);if(!rec.title)return{err:"The recipe doesn’t have a title."};if(!rec.ing.length)return{err:"I couldn’t find an ingredients list in that."};if(!rec.steps.length)return{err:"I couldn’t find any steps in that."};
  return{rec}}
 const fmtTime=m=>!m?"":m<60?m+" min":Math.floor(m/60)+" hr"+(m%60?" "+m%60+" min":"");
+const SUBRULES=`Substitution rules:
+- "subs" has up to 3 things that would really work in this dish, best one first. Use [] if nothing works well.
+- Give the substitute's own "amount" for the whole recipe, adjusted if it isn't a 1 to 1 swap. "amount" must be a plain number (0.5, not 1/2), or null if there is none.
+- "unit" is one word, lowercase and singular (cup, tbsp, tsp, oz, lb). Use "" if there is none.
+- "note" is one short sentence on how it changes the dish or what to do differently.`;
 const PROMPT=what=>`Write me a recipe for ${what||"[DESCRIBE THE DISH OR WHAT I WANT]"}.
 
 Use American English, US measurements (cups, tablespoons, teaspoons, ounces, pounds), and Fahrenheit.
@@ -73,13 +86,16 @@ Reply with ONLY one JSON code block in exactly this format, with no other text b
   "cookMinutes": 30,
   "tags": ["dinner", "chicken"],
   "ingredients": [
-    { "group": "", "amount": 1.5, "unit": "cup", "item": "all-purpose flour", "note": "sifted" }
+    { "group": "", "amount": 1.5, "unit": "cup", "item": "all-purpose flour", "note": "sifted",
+      "subs": [
+        { "amount": 1.75, "unit": "cup", "item": "cake flour", "note": "Softer, more tender crumb." }
+      ] }
   ],
   "steps": [
     "Preheat the oven to 400°F.",
     "Next step."
   ],
-  "tips": "Optional storage or substitution tips."
+  "tips": "Optional storage or serving tips."
 }
 
 Rules:
@@ -87,7 +103,40 @@ Rules:
 - "unit" is one word, lowercase and singular (cup, tbsp, tsp, oz, lb, clove, can). Use "" if there is none.
 - "group" is a heading like "Sauce" or "Topping" for ingredients that belong together. Use "" if there are no groups.
 - "tags" are short lowercase words (meal type, main ingredient, cuisine).
-- Put one action in each step. Do not number the steps.`;
+- Put one action in each step. Do not number the steps.
+
+${SUBRULES}`;
+
+const ingPlain=i=>[i.amount==null?"":i.amount,i.unit,i.item].filter(x=>x!=="").join(" ")+(i.note?" ("+i.note+")":"");
+const SUBPROMPT=(x,need)=>`I'm making "${x.title}"${x.servings?" (serves "+x.servings+")":""}. Give me good substitutions for its ingredients.
+${need?"\nKeep in mind: "+need+"\n":""}
+Ingredients:
+${x.ing.map((i,n)=>(n+1)+". "+ingPlain(i)).join("\n")}
+
+How it's made:
+${x.steps.map(t=>"- "+t).join("\n")}
+
+Use American English and US measurements (cups, tablespoons, teaspoons, ounces, pounds).
+
+Reply with ONLY one JSON code block in exactly this format, with no other text before or after it:
+
+{
+  "substitutions": [
+    { "n": 1, "ingredient": "heavy cream", "subs": [
+      { "amount": 1, "unit": "cup", "item": "half-and-half", "note": "Lighter, slightly thinner sauce." }
+    ] }
+  ]
+}
+
+${SUBRULES}
+- "n" is the ingredient's number in the list above.`;
+function parseSubs(text,x){const {o,err}=readJson(text,"substitutions");if(!o)return err?{err}:{};
+ const arr=Array.isArray(o)?o:o.substitutions||o.subs||o.ingredients;if(!Array.isArray(arr))return{err:"I couldn’t find any substitutions in that."};
+ const map={},names=x.ing.map(i=>nameKey(i.item));
+ for(const e of arr){if(!e||typeof e!=="object")continue;const subs=readSubs(e.subs||e.substitutes||e.options);if(!subs.length)continue;const k=nameKey(e.ingredient||e.item||e.name);let n=Math.round(+e.n)-1;
+  const like=j=>names[j]!==undefined&&k&&(names[j].includes(k)||k.includes(names[j]));if(!(n>=0&&n<names.length)||(k&&!like(n))){const j=names.findIndex((_,q)=>like(q));if(j>=0)n=j;else if(k||!(n>=0&&n<names.length))continue}
+  if(!map[n])map[n]=subs}
+ return Object.keys(map).length?{map}:{err:"None of those matched this recipe’s ingredients. Make sure it’s the answer for “"+x.title+"”."}}
 
 // ---------- data ----------
 const col=Acct.collection("rec",{onChange:()=>refresh(),dedupe:x=>String(x.title||"").trim().toLowerCase()});
@@ -144,8 +193,19 @@ function route(){const h=location.hash;let m;
 addEventListener("hashchange",route);
 
 // ---------- one recipe ----------
+// Which swap is in use, remembered on this device: { recipeId: { ingredientName: substituteName } }
+let picks=Acct.rd("rec-swaps",{});const openSw=new Set();
+const picked=(x,i)=>{const n=picks[x.id]&&picks[x.id][nameKey(i.item)];return n&&(i.subs||[]).find(y=>nameKey(y.item)===n)||null};
+const using=(x,i)=>{const y=picked(x,i);return y?{amount:y.amount,unit:y.unit,item:y.item,note:"",group:i.group}:i};
+const swapHTML=(x,i,n,f)=>{const p=picked(x,i);return'<div class="swl" id="sw'+n+'">'+(p?'<button type="button" class="swo" data-use="'+n+':-1"><b>'+esc(ingText(i,f))+'</b><small>Go back to the original</small></button>':"")+i.subs.map((y,k)=>'<button type="button" class="swo" data-use="'+n+":"+k+'" aria-pressed="'+(y===p)+'"><b>'+esc(ingText({...y,note:""},f))+"</b>"+(y.note?"<small>"+esc(y.note)+"</small>":"")+"</button>").join("")+"</div>"};
 const ingHTML=(x,f,big)=>{let g=null,h="";const ck=checks[x.id]||(checks[x.id]=new Set());
- x.ing.forEach((i,n)=>{if((i.group||"")!==g){g=i.group||"";if(g)h+='<h3 class="gh">'+esc(g)+"</h3>"}h+='<label class="ing'+(big?" big":"")+'"><input type="checkbox" data-k="'+n+'"'+(ck.has(String(n))?" checked":"")+"><span>"+esc(ingText(i,f))+"</span></label>"});return h};
+ x.ing.forEach((i,n)=>{if((i.group||"")!==g){g=i.group||"";if(g)h+='<h3 class="gh">'+esc(g)+"</h3>"}const y=picked(x,i),has=(i.subs||[]).length,op=has&&openSw.has(x.id+":"+n),row='<label class="ing'+(big?" big":"")+'"><input type="checkbox" data-k="'+n+'"'+(ck.has(String(n))?" checked":"")+"><span>"+esc(ingText(using(x,i),f))+(y?'<small class="inst">instead of '+esc(i.item)+"</small>":"")+"</span></label>";
+  h+=has?'<div class="ingw">'+row+'<button type="button" class="swb'+(y?" on":"")+'" data-sw="'+n+'" aria-expanded="'+!!op+'" aria-label="Substitutions for '+esc(i.item)+'">'+(y?"Swapped":"Swap")+"</button></div>"+(op?swapHTML(x,i,n,f):""):row});return h};
+function drawIngs(){const id=ck?ck.id:cur.id,x=col.get(id);if(x)$$(".ings").forEach(g=>g.innerHTML=ingHTML(x,scaleFor(x),g.classList.contains("bigs")))}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sw],[data-use]");if(!b)return;const id=ck?ck.id:cur.id,x=col.get(id);if(!x)return;
+ if(b.dataset.sw){const k=id+":"+b.dataset.sw;openSw.has(k)?openSw.delete(k):openSw.add(k);drawIngs();$$('[data-sw="'+b.dataset.sw+'"]').pop().focus({preventScroll:true});return}
+ const [n,k]=b.dataset.use.split(":").map(Number),i=x.ing[n],y=i&&i.subs&&i.subs[k],key=nameKey(i.item),mine=picks[id]||(picks[id]={});
+ if(!y||picked(x,i)===y)delete mine[key];else mine[key]=nameKey(y.item);if(!Object.keys(mine).length)delete picks[id];Acct.wr("rec-swaps",picks);openSw.delete(id+":"+n);drawIngs();toast(mine[key]?"Using "+y.item:"Back to "+i.item)});
 const durations=t=>{const out=[],seen=new Set(),re=/(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b/gi;let m;
  while((m=re.exec(t))){const n=+(m[2]||m[1]),u=m[3].toLowerCase()[0],s=Math.round(n*(u==="h"?3600:u==="m"?60:1));if(s>0&&s<=86400&&!seen.has(s)){seen.add(s);out.push({s,l:(m[2]||m[1])+" "+(u==="h"?"hr":u==="m"?"min":"sec")})}}return out};
 const chipsHTML=t=>durations(t).map(d=>'<button class="tchip" type="button" data-a="timer" data-s="'+d.s+'" data-l="'+esc(d.l)+'">⏱ '+esc(d.l)+"</button>").join("");
@@ -159,7 +219,7 @@ function drawDetail(){const x=col.get(cur.id);if(!x){location.hash="#/";return}
  +'<div class="actrow"><button class="btn pri" data-a="cook">Start cooking</button><button class="btn" data-a="shop">Add to shopping list</button><button class="btn" data-a="made">I made this</button><button class="btn" data-a="copy">Copy recipe</button></div>'
  +'<div class="dcols"><section class="panel"><h2>Ingredients</h2>'
  +(x.servings?'<div class="scaler"><button class="btn sq sm" data-a="sdec" aria-label="Fewer servings">−</button><span>Serves <b id="sv">'+(cur.serv||x.servings)+'</b></span><button class="btn sq sm" data-a="sinc" aria-label="More servings">+</button>'+(cur.serv!==x.servings?'<button class="btn sm" data-a="sreset">Reset</button>':"")+"</div>":"")
- +'<div class="ings">'+ingHTML(x,f)+'</div></section><section class="panel"><h2>Steps</h2><ol class="stl">'+x.steps.map((s,n)=>'<li class="st'+(sd.has(String(n))?" done":"")+'" data-n="'+n+'"><span class="sn">'+(n+1)+'</span><div class="stx"><span>'+esc(s)+"</span>"+(chipsHTML(s)?'<div class="tchips">'+chipsHTML(s)+"</div>":"")+"</div></li>").join("")+"</ol></section></div>"
+ +'<div class="ings">'+ingHTML(x,f)+'</div><button class="btn sm swask" data-a="subs">'+(x.ing.some(i=>(i.subs||[]).length)?"Ask Gemini for different swaps":"Get substitutions from Gemini")+'</button></section><section class="panel"><h2>Steps</h2><ol class="stl">'+x.steps.map((s,n)=>'<li class="st'+(sd.has(String(n))?" done":"")+'" data-n="'+n+'"><span class="sn">'+(n+1)+'</span><div class="stx"><span>'+esc(s)+"</span>"+(chipsHTML(s)?'<div class="tchips">'+chipsHTML(s)+"</div>":"")+"</div></li>").join("")+"</ol></section></div>"
  +(x.tips?'<section class="panel"><h2>Tips</h2><p class="tips">'+esc(x.tips)+"</p></section>":"")
  +'<section class="panel"><h2>My notes</h2><div class="rate" role="group" aria-label="Rating">'+[1,2,3,4,5].map(n=>'<button type="button" data-a="rate" data-n="'+n+'" aria-pressed="'+(x.rating>=n)+'" aria-label="'+n+' star'+(n>1?"s":"")+'">★</button>').join("")+'</div><p class="mute cooked">'+(x.cooked?"Made "+x.cooked+" time"+(x.cooked>1?"s":"")+", last on "+new Date(x.last).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"Not made yet")+'</p><textarea id="myn" rows="3" maxlength="2000" placeholder="What you’d change next time">'+esc(x.mynote||"")+"</textarea></section>"}
 $("#detail").addEventListener("click",e=>{const b=e.target.closest("[data-a]"),x=col.get(cur.id);
@@ -167,10 +227,11 @@ $("#detail").addEventListener("click",e=>{const b=e.target.closest("[data-a]"),x
  if(!x)return;const a=b.dataset.a;
  if(a==="fav")col.patch(x.id,{fav:x.fav?0:1});
  else if(a==="edit")openEditor(x);
+ else if(a==="subs")openSubs(x);
  else if(a==="cook")openCook(x.id);
  else if(a==="shop")addToShop(x);
  else if(a==="made"){const r=col.patch(x.id,{cooked:(x.cooked||0)+1,last:Date.now()});toast("Logged. Made "+r.cooked+" time"+(r.cooked>1?"s":""))}
- else if(a==="copy"){const f=scaleFor(x);copyText(x.title+(x.servings?"\nServes "+(cur.serv||x.servings):"")+"\n\nIngredients\n"+x.ing.map(i=>"- "+ingText(i,f)).join("\n")+"\n\nSteps\n"+x.steps.map((s,n)=>(n+1)+". "+s).join("\n")+(x.tips?"\n\nTips\n"+x.tips:""));toast("Copied")}
+ else if(a==="copy"){const f=scaleFor(x);copyText(x.title+(x.servings?"\nServes "+(cur.serv||x.servings):"")+"\n\nIngredients\n"+x.ing.map(i=>"- "+ingText(using(x,i),f)).join("\n")+"\n\nSteps\n"+x.steps.map((s,n)=>(n+1)+". "+s).join("\n")+(x.tips?"\n\nTips\n"+x.tips:""));toast("Copied")}
  else if(a==="sdec"||a==="sinc"){cur.serv=Math.max(1,Math.min(99,(cur.serv||x.servings)+(a==="sinc"?1:-1)));drawDetail()}
  else if(a==="sreset"){cur.serv=x.servings;drawDetail()}
  else if(a==="rate"){const n=+b.dataset.n;col.patch(x.id,{rating:x.rating===n?0:n})}
@@ -197,7 +258,7 @@ function openCook(id){const x=col.get(id);if(!x||!x.steps.length){toast("This re
 function closeCook(){ck=null;$("#cook").hidden=true;$("#cook").innerHTML="";document.body.classList.remove("cooking");unwake()}
 function drawCook(){const x=col.get(ck.id);if(!x){closeCook();return}const n=x.steps.length,last=ck.i>=n-1;
  $("#cook").innerHTML='<header><button class="btn sm" data-c="close">Close</button><div class="ct"><b>'+esc(x.title)+"</b>"+(wl?"<small>Screen stays on</small>":"")+'</div><button class="btn sm" data-c="ing" aria-pressed="'+ck.ing+'">Ingredients</button></header><div class="cprog"><i style="width:'+((ck.i+1)/n*100)+'%"></i></div>'
- +(ck.ing?'<div class="cdrawer"><h2>Ingredients</h2>'+ingHTML(x,scaleFor(x),true)+"</div>":'<main><small>Step '+(ck.i+1)+" of "+n+'</small><p class="cstep">'+esc(x.steps[ck.i])+"</p>"+(chipsHTML(x.steps[ck.i])?'<div class="tchips big">'+chipsHTML(x.steps[ck.i])+"</div>":"")+"</main>")
+ +(ck.ing?'<div class="cdrawer"><h2>Ingredients</h2><div class="ings bigs">'+ingHTML(x,scaleFor(x),true)+"</div></div>":'<main><small>Step '+(ck.i+1)+" of "+n+'</small><p class="cstep">'+esc(x.steps[ck.i])+"</p>"+(chipsHTML(x.steps[ck.i])?'<div class="tchips big">'+chipsHTML(x.steps[ck.i])+"</div>":"")+"</main>")
  +'<footer><button class="btn big" data-c="prev"'+(ck.i?"":" disabled")+">Back</button>"+(last?'<button class="btn pri big" data-c="finish">Finished</button>':'<button class="btn pri big" data-c="next">Next</button>')+"</footer>"}
 function cookGo(d){if(!ck||ck.ing)return;const x=col.get(ck.id);if(!x)return;ck.i=Math.max(0,Math.min(x.steps.length-1,ck.i+d));drawCook()}
 $("#cook").addEventListener("click",e=>{const b=e.target.closest("[data-c],[data-a=timer]");if(!b)return;if(b.dataset.a==="timer"){startTimer(b.dataset.l,+b.dataset.s);return}
@@ -209,7 +270,7 @@ let tx0=null;$("#cook").addEventListener("touchstart",e=>{tx0=e.touches[0].clien
 
 // ---------- shopping list ----------
 function addToShop(x){const f=scaleFor(x),have=new Set(shop.all().filter(s=>!s.done).map(s=>s.t.toLowerCase()));let n=0;
- for(const i of x.ing){const t=ingText(i,f);if(have.has(t.toLowerCase()))continue;have.add(t.toLowerCase());shop.put({t,done:0,r:x.title,added:Date.now()-n});n++}
+ for(const i of x.ing){const t=ingText(using(x,i),f);if(have.has(t.toLowerCase()))continue;have.add(t.toLowerCase());shop.put({t,done:0,r:x.title,added:Date.now()-n});n++}
  toast(n?"Added "+n+" item"+(n>1?"s":"")+" to your shopping list":"Those are already on your list")}
 function drawShop(){const a=shop.all().sort((x,y)=>(x.done-y.done)||((y.added||0)-(x.added||0)));
  $("#shopv").innerHTML='<div class="dbar"><a class="btn sq" href="#/" aria-label="Back">←</a><h1 class="dtitle sm">Shopping list</h1></div><section class="panel"><form id="shopf" class="rowf"><input type="text" id="shopi" class="grow" maxlength="160" placeholder="Add something" aria-label="Add an item"><button class="btn pri">Add</button></form>'
@@ -242,12 +303,24 @@ $("#aCopy").onclick=async()=>{await copyText(PROMPT($("#aWhat").value.trim()));c
 $("#aPaste").addEventListener("input",()=>{const t=$("#aPaste").value,m=$("#aMsg"),r=parseRecipeText(t);pend=r.rec||null;
  $("#aSave").disabled=$("#aReview").disabled=!pend;
  if(!t.trim()){m.textContent="";m.className="note"}else if(r.err){m.textContent=r.err;m.className="note bad"}
- else{m.textContent="Found “"+r.rec.title+"” with "+r.rec.ing.length+" ingredients and "+r.rec.steps.length+" steps.";m.className="note good"}});
+ else{const sw=r.rec.ing.filter(i=>i.subs).length;m.textContent="Found “"+r.rec.title+"” with "+r.rec.ing.length+" ingredients and "+r.rec.steps.length+" steps."+(sw?" "+sw+(sw===1?" has":" have")+" substitutions.":"");m.className="note good"}});
 const newRec=r=>({...r,img:aImg||"",fav:0,added:Date.now(),rating:0,cooked:0,last:0,mynote:"",src:"gemini"});
 $("#aSave").onclick=()=>{if(!pend)return;const x=col.put(newRec(pend));$("#dAdd").close();toast("Saved");location.hash="#/r/"+x.id};
 $("#aReview").onclick=()=>{if(!pend)return;const r=newRec(pend);$("#dAdd").close();openEditor(null,r)};
 $("#aX").onclick=()=>$("#dAdd").close();
 $("#aMine").onclick=()=>{$("#dAdd").close();openEditor(null,null)};
+
+// ---------- substitutions for a saved recipe ----------
+let subFor="",subMap=null;
+function openSubs(x){subFor=x.id;subMap=null;$("#sNeed").value="";$("#sPaste").value="";$("#sMsg").textContent="";$("#sMsg").className="note";$("#sSave").disabled=true;$("#sPrompt").hidden=true;$("#sSee").textContent="Show the prompt";$("#dSubs").showModal()}
+const subPrompt=()=>SUBPROMPT(col.get(subFor),$("#sNeed").value.trim());
+$("#sNeed").addEventListener("input",()=>{$("#sPrompt").value=subPrompt()});
+$("#sSee").onclick=()=>{const p=$("#sPrompt");p.value=subPrompt();p.hidden=!p.hidden;$("#sSee").textContent=p.hidden?"Show the prompt":"Hide the prompt"};
+$("#sCopy").onclick=async()=>{await copyText(subPrompt());const b=$("#sCopy");b.textContent="Copied!";setTimeout(()=>b.textContent="Copy prompt for Gemini",1800)};
+$("#sPaste").addEventListener("input",()=>{const x=col.get(subFor),t=$("#sPaste").value,m=$("#sMsg"),r=x?parseSubs(t,x):{};subMap=r.map||null;$("#sSave").disabled=!subMap;
+ if(!t.trim()){m.textContent="";m.className="note"}else if(r.err){m.textContent=r.err;m.className="note bad"}else{const n=Object.keys(r.map).length;m.textContent="Found substitutions for "+n+" of "+x.ing.length+" ingredients.";m.className="note good"}});
+$("#sSave").onclick=()=>{const x=col.get(subFor);if(!x||!subMap)return;col.patch(x.id,{ing:x.ing.map((i,n)=>subMap[n]?withSubs(i,subMap[n]):i)});$("#dSubs").close();drawDetail();toast("Saved. Tap Swap next to an ingredient.")};
+$("#sX").onclick=()=>$("#dSubs").close();
 
 // ---------- editor ----------
 let ed=null,eImg="";
@@ -260,6 +333,8 @@ $("#eX").onclick=()=>$("#dEdit").close();
 $("#fEdit").addEventListener("submit",e=>{e.preventDefault();
  const title=$("#eT").value.trim(),ing=linesToIng($("#eI").value),steps=cleanSteps($("#eSt").value),err=$("#eErr");
  if(!title){err.textContent="Give it a name.";return}if(!ing.length){err.textContent="Add at least one ingredient.";return}if(!steps.length){err.textContent="Add at least one step.";return}
+ // The editor shows plain lines, so carry each ingredient's swaps over by name.
+ const keep=(($("#dEdit")._base||{}).ing||[]).filter(i=>(i.subs||[]).length);for(const i of ing){const o=keep.find(k=>nameKey(k.item)===nameKey(i.item));if(o)i.subs=o.subs}
  const num=(id,mx)=>Math.max(0,Math.min(mx,Math.round(+$(id).value)||0));
  const tags=[...new Set($("#eTags").value.split(",").map(t=>t.trim().toLowerCase().slice(0,24)).filter(Boolean))].slice(0,12);
  const f={title:title.slice(0,120),desc:$("#eD").value.trim().slice(0,400),servings:num("#eS",999),prep:num("#eP",9999),cook:num("#eC",9999),tags,ing:ing.slice(0,120),steps:steps.slice(0,80),tips:$("#eTip").value.trim().slice(0,3000),img:eImg};
@@ -278,5 +353,5 @@ $("#imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
 
 // ---------- go ----------
 $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d&&d.id!=="dEdit")d.close()}));
-applyLook();Promise.all([col.ready,shop.ready]).then(()=>{route();drawBadge()});
+applyLook();Promise.all([col.ready,shop.ready]).then(()=>{route();drawBadge();Acct.sync()});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
