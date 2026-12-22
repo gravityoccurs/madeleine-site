@@ -76,6 +76,7 @@ rg.addEventListener("pointermove",e=>{
  t.style.setProperty("--ry",((x-.5)*8)+"deg");t.style.setProperty("--rx",((.5-y)*6)+"deg")});
 rg.addEventListener("pointerout",e=>{const t=e.target.closest(".hbt");if(t&&!t.contains(e.relatedTarget)){t.style.setProperty("--rx","0deg");t.style.setProperty("--ry","0deg")}});
 
+try{sessionStorage.setItem("from-hub","1")}catch(e){}
 look();render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
