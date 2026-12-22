@@ -121,7 +121,7 @@ async function suggestSongs(env, body) {
     const title = tidy(s?.title, 120), artist = tidy(s?.artist, 120), k = plain(title) + '|' + plain(artist);
     if (!title || seen.has(k)) continue; seen.add(k); picks.push({ title, artist, why: tidy(s?.why, 220) });
   }
-  return { read: tidy(parsed.read, 500), songs: picks.slice(0, count + 4) };
+  return { v: 2, read: tidy(parsed.read, 500), songs: picks.slice(0, count + 4) };
 }
 
 let cat = { at: 0 };
