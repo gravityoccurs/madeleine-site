@@ -64,3 +64,9 @@ The Her app (`/her/`) keeps everything in your own account through `/store/sync`
 ## Us (shared plans and lists)
 
 The Us app (`/us/`) shares a trip itinerary and lists between you and the person you link with. It uses the same link as Watch Together in the Anime Log (one linked person at a time), so linking in either place links both. Shared items are kept in the same `store_items` table under a key made from the two accounts, through `/us/sync`; only the two linked people can read or change them, and unlinking stops access for both. Paste the newest `worker.js` to turn it on.
+
+## Our Pet (/pet/)
+
+The shared pet game needs the newest `worker.js`: open `tools/sonny/worker.js`, copy all of it, paste it over the code in the Cloudflare Worker, and Deploy. It makes its own table. No new secrets.
+The pet belongs to the linked pair (the same link the Us and Anime apps use). A pet adopted before linking moves in with the pair.
+Game rules live in `pet/engine.js`. After changing them, run `python3 tools/sonny/embed-pet.py` and paste the Worker again.
