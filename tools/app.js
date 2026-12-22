@@ -128,7 +128,7 @@ T.sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- registry + router ---------- */
 const list=[];
-const CATS=[["convert","Convert"],["image","Images"],["pdf","PDF"],["text","Text and code"],["everyday","Everyday"]];
+const CATS=[["convert","Convert"],["image","Images"],["pdf","PDF"],["text","Text and code"],["everyday","Everyday"],["discord","Discord"]];
 const Tools={list,add(t){list.push(t)},T};
 window.Tools=Tools;window.T=T;
 let ctx=null,curId=null;

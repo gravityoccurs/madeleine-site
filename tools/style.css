@@ -190,3 +190,39 @@ input[type=checkbox],input[type=radio]{accent-color:var(--a);width:18px;height:1
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 :root[data-calm] *,:root[data-calm] *::before,:root[data-calm] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
+
+/* Discord tools */
+.mono,.tscode{font-family:var(--mono);font-size:13.5px}
+.tsrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tsx{flex:1 1 220px;min-width:0}.tsx b{display:block;font-weight:700}.tsx small{color:var(--mute)}
+.tscode{flex:0 1 auto;padding:4px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.dgrid{align-items:start}
+.dsticky{position:sticky;top:12px}
+@media(max-width:760px){.dsticky{position:static}}
+.dprev{background:#313338;border-radius:16px;padding:14px;color:#dbdee1;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.dmsg{display:flex;gap:12px}
+.dav{flex:none;width:40px;height:40px;border-radius:50%;background:#5865f2;color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden}
+.dav img{width:100%;height:100%;object-fit:cover}
+.dbody{min-width:0;flex:1}
+.dwho{display:flex;gap:6px;align-items:center;margin-bottom:2px}.dwho b{color:#f2f3f5}
+.dbot{background:#5865f2;color:#fff;font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px}
+.dwho small{color:#949ba4;font-size:12px}
+.dcont{overflow-wrap:anywhere}.dmute{color:#949ba4}
+.demb{display:flex;margin-top:6px;max-width:432px;border-left:4px solid var(--ec,#4f545c);border-radius:4px;background:#2b2d31;padding:8px 14px 12px 12px;gap:12px}
+.demain{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
+.dea{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:#f2f3f5}.dea img{width:24px;height:24px;border-radius:50%}
+.det{font-weight:700;font-size:16px;color:#f2f3f5;overflow-wrap:anywhere}.det a{color:#00a8fc;text-decoration:none}
+.ded{font-size:14px;overflow-wrap:anywhere}
+.def{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:14px}
+.dfi{grid-column:1/-1;min-width:0}.dfi.inl{grid-column:span 1}.dfi b{display:block;color:#f2f3f5;font-size:14px;margin-bottom:2px}.dfi div{overflow-wrap:anywhere}
+.dei{max-width:100%;border-radius:4px;margin-top:4px}
+.deth{flex:none;width:64px;height:64px;object-fit:cover;border-radius:4px;align-self:flex-start}
+.dfo{display:flex;gap:8px;align-items:center;font-size:12px;color:#b5bac1}.dfo img{width:20px;height:20px;border-radius:50%}
+.dprev a{color:#00a8fc}
+.dprev .dment{background:rgba(88,101,242,.3);color:#c9cdfb;border-radius:3px;padding:0 2px}
+.dprev .dcode{background:#1e1f22;border-radius:4px;padding:1px 4px;font-family:var(--mono);font-size:13px}
+.dprev .dpre{background:#1e1f22;border:1px solid #1a1b1e;border-radius:4px;padding:8px;margin:4px 0;font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.dprev .dspoil{background:#1e1f22;color:transparent;border-radius:3px;padding:0 2px}
+.dprev .dspoil:hover{color:inherit}
+.dprev .dquote{display:block;border-left:4px solid #4e5058;padding-left:10px}
+.dprev .dh{display:block;font-size:20px}
