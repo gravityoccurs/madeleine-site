@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recipe Box</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Your saved recipes, with photos, a serving scaler, and a cook mode.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0a06">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recipes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tools/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bgpat" aria-hidden="true"></div>
+<div class="wrap">
+ <header class="top">
+  <a class="logo" href="#/" aria-label="Recipe Box home"><i></i><span>Recipes</span></a>
+  <label class="searchbox"><span class="sr">Search</span>
+   <input class="search" id="q" type="search" placeholder="Search recipes or ingredients" autocomplete="off" aria-label="Search recipes"><kbd>/</kbd></label>
+  <div class="hactions">
+   <button class="btn pri" id="add" type="button">+ Add recipe</button>
+   <a class="btn" id="shopb" href="#/shop">Shopping <em id="shopn" hidden></em></a>
+   <button class="btn sq" id="gear" type="button" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
+  </div>
+  <div class="pop" id="set" hidden>
+   <h2>Theme</h2>
+   <div class="swatches" id="themes" role="group" aria-label="Theme">
+    <button class="dot" data-t="steel" style="--s1:#3b82f6;--s2:#22d3ee" title="Steel" aria-label="Steel theme"></button>
+    <button class="dot" data-t="crimson" style="--s1:#dc2626;--s2:#f97316" title="Crimson" aria-label="Crimson theme"></button>
+    <button class="dot" data-t="forest" style="--s1:#22a05b;--s2:#a3e635" title="Forest" aria-label="Forest theme"></button>
+    <button class="dot" data-t="ember" style="--s1:#f97316;--s2:#fbbf24" title="Ember" aria-label="Ember theme"></button>
+    <button class="dot" data-t="indigo" style="--s1:#6366f1;--s2:#a78bfa" title="Indigo" aria-label="Indigo theme"></button>
+    <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
+   </div>
+   <label class="chk"><input type="checkbox" id="calm"> Calmer motion</label>
+   <h2>Backup</h2>
+   <div class="rowf"><button class="btn sm" id="exp" type="button">Download backup</button><label class="btn sm" for="imp">Restore</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+  </div>
+ </header>
+ <div id="acct"></div>
+
+ <section id="listv">
+  <div class="bar2">
+   <div class="seg" id="views" role="group" aria-label="Show"></div>
+   <label class="sortl"><span class="sr">Sort</span><select id="sort" aria-label="Sort"><option value="new">Newest added</option><option value="az">A to Z</option><option value="quick">Quickest</option><option value="cooked">Cooked recently</option><option value="rated">Top rated</option></select></label>
+  </div>
+  <div class="chips" id="chips" aria-label="Tags"></div>
+  <main id="grid" class="rgrid" aria-live="polite"></main>
+  <div id="more" class="mute" aria-hidden="true"></div>
+ </section>
+ <section id="detail" hidden></section>
+ <section id="shopv" hidden></section>
+</div>
+
+<div id="timers" aria-live="polite"></div>
+<div id="cook" class="cook" hidden role="dialog" aria-modal="true" aria-label="Cook mode"></div>
+
+<dialog class="ocdlg wide" id="dAdd" aria-label="Add a recipe">
+ <h2>Add a recipe</h2>
+ <p class="mute">Ask Gemini for the recipe in a special format, then paste its answer here. I read it and fill everything in.</p>
+ <ol class="steps3">
+  <li><b>Copy the prompt.</b>
+   <label class="f"><span>What should Gemini make? (optional)</span><input type="text" id="aWhat" placeholder="a creamy chicken alfredo for two" maxlength="200"></label>
+   <div class="rowf"><button class="btn pri" id="aCopy" type="button">Copy prompt for Gemini</button><button class="btn sm" id="aSee" type="button">Show the prompt</button></div>
+   <textarea id="aPrompt" readonly hidden rows="10" aria-label="The prompt"></textarea>
+  </li>
+  <li><b>Paste it into Gemini</b> and send it.</li>
+  <li><b>Paste Gemini’s answer here.</b>
+   <textarea id="aPaste" rows="6" placeholder="Paste the whole answer, including the { and }" spellcheck="false"></textarea>
+   <p class="note" id="aMsg" role="status"></p>
+  </li>
+ </ol>
+ <div class="rowf aph"><img id="aPrev" alt="" hidden><label class="btn sm" for="aPhoto">Add a photo (optional)</label><input type="file" id="aPhoto" accept="image/*" hidden><button class="btn sm" id="aNoPhoto" type="button" hidden>Remove photo</button></div>
+ <div class="acts"><button class="btn" id="aX" type="button">Cancel</button><button class="btn" id="aMine" type="button">Type it myself</button><button class="btn" id="aReview" type="button" disabled>Review first</button><button class="btn pri" id="aSave" type="button" disabled>Save recipe</button></div>
+</dialog>
+
+<dialog class="ocdlg wide" id="dEdit" aria-label="Edit recipe">
+ <h2 id="eH">New recipe</h2>
+ <form id="fEdit" method="dialog" class="stack">
+  <div class="rowf aph"><img id="ePrev" alt="" hidden><label class="btn sm" for="ePhoto">Add or change photo</label><input type="file" id="ePhoto" accept="image/*" hidden><button class="btn sm" id="eNoPhoto" type="button" hidden>Remove photo</button></div>
+  <label class="f"><span>Name</span><input type="text" id="eT" maxlength="120" required></label>
+  <label class="f"><span>Description</span><input type="text" id="eD" maxlength="400"></label>
+  <div class="grid3"><label class="f"><span>Serves</span><input type="number" id="eS" min="0" max="999" inputmode="numeric"></label><label class="f"><span>Prep (min)</span><input type="number" id="eP" min="0" max="9999" inputmode="numeric"></label><label class="f"><span>Cook (min)</span><input type="number" id="eC" min="0" max="9999" inputmode="numeric"></label></div>
+  <label class="f"><span>Tags (separated by commas)</span><input type="text" id="eTags" list="tagList" autocomplete="off" placeholder="dinner, chicken"></label>
+  <datalist id="tagList"></datalist>
+  <label class="f"><span>Ingredients (one per line, like “1 1/2 cups flour, sifted”; start a line with ## for a group name)</span><textarea id="eI" rows="8" spellcheck="false"></textarea></label>
+  <label class="f"><span>Steps (one per line)</span><textarea id="eSt" rows="8"></textarea></label>
+  <label class="f"><span>Tips</span><textarea id="eTip" rows="3"></textarea></label>
+  <p class="err" id="eErr" role="alert"></p>
+  <div class="acts"><button type="button" class="btn danger" id="eDel" hidden>Delete</button><button type="button" class="btn" id="eX">Cancel</button><button class="btn pri" id="eSave">Save</button></div>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../sonny/config.js"></script>
+<script src="../shared/acct.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

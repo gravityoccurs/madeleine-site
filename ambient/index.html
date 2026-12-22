@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ambient</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Your ambient music bookmarks as a wall of covers.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070814">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ambient">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tools/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bgpat" aria-hidden="true"></div>
+<div class="wrap">
+ <header class="top">
+  <a class="logo" href="./" aria-label="Ambient home"><i></i><span>Ambient</span></a>
+  <label class="searchbox"><span class="sr">Search</span>
+   <input class="search" id="q" type="search" placeholder="Search by name or mood" autocomplete="off" aria-label="Search"><kbd>/</kbd></label>
+  <div class="hactions">
+   <button class="btn" id="surprise" type="button" title="Play something at random from what's showing">Surprise me</button>
+   <button class="btn" id="add" type="button">+ Add</button>
+   <button class="btn sq" id="gear" type="button" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
+  </div>
+  <div class="pop" id="set" hidden>
+   <h2>Theme</h2>
+   <div class="swatches" id="themes" role="group" aria-label="Theme">
+    <button class="dot" data-t="steel" style="--s1:#3b82f6;--s2:#22d3ee" title="Steel" aria-label="Steel theme"></button>
+    <button class="dot" data-t="crimson" style="--s1:#dc2626;--s2:#f97316" title="Crimson" aria-label="Crimson theme"></button>
+    <button class="dot" data-t="forest" style="--s1:#22a05b;--s2:#a3e635" title="Forest" aria-label="Forest theme"></button>
+    <button class="dot" data-t="ember" style="--s1:#f97316;--s2:#fbbf24" title="Ember" aria-label="Ember theme"></button>
+    <button class="dot" data-t="indigo" style="--s1:#6366f1;--s2:#a78bfa" title="Indigo" aria-label="Indigo theme"></button>
+    <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
+   </div>
+   <h2>Cover size</h2>
+   <div class="seg" id="sizes" role="group" aria-label="Cover size"><button data-s="s" aria-pressed="false">Small</button><button data-s="m" aria-pressed="true">Medium</button><button data-s="l" aria-pressed="false">Large</button></div>
+   <label class="chk"><input type="checkbox" id="auto"> Play another when one ends</label>
+   <label class="chk"><input type="checkbox" id="calm"> Calmer motion</label>
+   <h2>Backup</h2>
+   <div class="rowf"><button class="btn sm" id="exp" type="button">Download backup</button><label class="btn sm" for="imp">Restore</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+  </div>
+ </header>
+ <div id="acct"></div>
+ <div class="bar2">
+  <div class="seg" id="views" role="group" aria-label="Show"></div>
+  <label class="sortl"><span class="sr">Sort</span><select id="sort" aria-label="Sort"><option value="new">Newest added</option><option value="az">A to Z</option><option value="plays">Most played</option><option value="shuffle">Shuffled</option></select></label>
+ </div>
+ <div class="chips" id="chips" aria-label="Moods and tags"></div>
+ <main id="grid" class="grid" aria-live="polite"></main>
+ <div id="more" class="mute" aria-hidden="true"></div>
+</div>
+
+<aside id="dock" class="dock" hidden aria-label="Now playing"></aside>
+
+<dialog class="ocdlg wide" id="dImp" aria-label="Add ambience">
+ <h2>Add ambience</h2>
+ <div class="seg" id="impTabs" role="group"><button data-t="bm" aria-pressed="true">Import bookmarks</button><button data-t="links" aria-pressed="false">Paste links</button></div>
+ <section id="tBm">
+  <div id="bm1">
+   <p>Export your bookmarks from your browser, then choose the file here. Nothing is added until you pick the folders you want.</p>
+   <details><summary>How do I export my bookmarks?</summary>
+    <ul class="how">
+     <li><b>Chrome or Edge:</b> open Bookmark manager (Ctrl+Shift+O), click the ⋮ menu, then <i>Export bookmarks</i>.</li>
+     <li><b>Safari on a Mac:</b> File, Export, Bookmarks.</li>
+     <li><b>Firefox:</b> Bookmarks, Manage bookmarks, Import and Backup, <i>Export Bookmarks to HTML</i>.</li>
+    </ul>
+    <p class="mute">Do this on a computer. Your phone will get everything through your account.</p>
+   </details>
+   <label class="drop small" for="bmFile"><b>Choose your bookmarks file</b><span>An .html file</span></label>
+   <input type="file" id="bmFile" accept=".html,.htm,text/html" hidden>
+   <p class="err" id="bmErr" role="alert"></p>
+   <div class="acts"><button class="btn" id="impX" type="button">Close</button></div>
+  </div>
+  <div id="bm2" hidden>
+   <div class="rowf"><input type="search" id="fq" class="grow" placeholder="Filter folders" aria-label="Filter folders"><button class="btn sm" id="fAll" type="button">Select all</button><button class="btn sm" id="fNone" type="button">None</button></div>
+   <div id="folders" class="folders"></div>
+   <label class="chk"><input type="checkbox" id="useF" checked> Use folder names as tags</label>
+   <label class="chk"><input type="checkbox" id="autoT" checked> Suggest tags from titles (rain, fantasy, cozy, and so on)</label>
+   <p id="impSum" class="mute"></p>
+   <div class="acts"><button class="btn" id="impBack" type="button">Back</button><button class="btn pri" id="impGo" type="button">Add videos</button></div>
+  </div>
+ </section>
+ <section id="tLinks" hidden>
+  <label class="f"><span>YouTube links, one per line</span><textarea id="pl" rows="6" placeholder="https://www.youtube.com/watch?v=..."></textarea></label>
+  <label class="f"><span>Tags for these (optional, separated by commas)</span><input type="text" id="plTags" placeholder="rain, cozy"></label>
+  <div class="acts"><button class="btn" id="impX2" type="button">Close</button><button class="btn pri" id="plGo" type="button">Add links</button></div>
+ </section>
+</dialog>
+
+<dialog class="ocdlg" id="dEdit" aria-label="Edit">
+ <h2>Edit</h2>
+ <form id="fEdit" method="dialog" class="stack">
+  <label class="f"><span>Name</span><input type="text" id="eT" maxlength="150"></label>
+  <label class="f"><span>Tags (separated by commas)</span><input type="text" id="eTags" list="tagList" autocomplete="off"></label>
+  <datalist id="tagList"></datalist>
+  <label class="f"><span>Note</span><input type="text" id="eN" maxlength="300" placeholder="Good for rainy days"></label>
+  <label class="chk"><input type="checkbox" id="eFav"> Favorite</label>
+  <label class="chk"><input type="checkbox" id="eHide"> Hide from the wall</label>
+  <div class="acts"><button type="button" class="btn danger" id="eDel">Delete</button><button type="button" class="btn" id="eX">Cancel</button><button class="btn pri" id="eSave" value="save">Save</button></div>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../sonny/config.js"></script>
+<script src="../shared/acct.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
