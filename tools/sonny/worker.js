@@ -1,4 +1,5 @@
 // Cloudflare Worker for Madeleine's Angels: accounts, Face ID (passkeys), sync, photo matching.
+// Also keeps private lists for the ambient picker, recipe box, and shopping list (/store/sync) in one table, per person,
 // Also keeps Elliot's anime list (/anime/sync) in its own table, under the same accounts,
 // and suggests songs for the playlist builder (/music/suggest, uses ANTHROPIC_API_KEY; optional MUSIC_PER_DAY, default 60,
 // and MUSIC_MODEL to use a different Claude model for suggestions only).
@@ -32,6 +33,8 @@ const setup = db => ready ||= db.batch([
   'CREATE TABLE IF NOT EXISTS together_notes (pair TEXT, item TEXT, ep INTEGER, user TEXT, text TEXT, emoji TEXT, u INTEGER, PRIMARY KEY (pair, item, ep, user))',
   'CREATE TABLE IF NOT EXISTS together_recs (id TEXT PRIMARY KEY, frm TEXT, to_u TEXT, data TEXT, at INTEGER, state INTEGER DEFAULT 0)',
   'CREATE INDEX IF NOT EXISTS together_recs_to ON together_recs (to_u, state)',
+  'CREATE TABLE IF NOT EXISTS store_items (user TEXT, coll TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (user, coll, id))',
+  'CREATE INDEX IF NOT EXISTS store_by_sync ON store_items (user, coll, s)',
 ].map(q => db.prepare(q))).catch(e => { ready = null; throw e; });
 
 // Counts attempts under a key and refuses past the limit.
@@ -203,6 +206,32 @@ async function identify(env, origin, image) {
   return (Array.isArray(list) ? list : []).slice(0, 60).map(f => ({ ids: [...new Set((Array.isArray(f.matches) ? f.matches : []).map(n => c.ids[n]).filter(Boolean))].slice(0, 5), sure: f.sure === true })).filter(f => f.ids.length);
 }
 
+// Private collections for the small apps (ambient picker, recipe box, shopping list). Only the signed-in person can read or change them.
+const sn = (x, max) => Math.max(0, Math.min(max, Math.floor(+x) || 0));
+const tagList = (a, n, len) => [...new Set((Array.isArray(a) ? a : []).map(x => tidy(x, len).toLowerCase()).filter(Boolean))].slice(0, n);
+const okJpeg = (s, max) => typeof s === 'string' && s.length < max && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+const okHttps = s => /^https:\/\/[^\s"'<>]{1,500}$/.test(String(s || '')) ? String(s) : '';
+const STORE = {
+  amb: { max: 3000, clean(d) { // one ambient video bookmark
+    const v = /^[\w-]{11}$/.test(d.v) ? d.v : '', url = okHttps(d.url); if (!v && !url) return null;
+    return { t: tidy(d.t, 150) || 'Untitled', v, url, tags: tagList(d.tags, 10, 24), fav: d.fav ? 1 : 0, added: sn(d.added, 1e15), plays: sn(d.plays, 1e6), last: sn(d.last, 1e15), hide: d.hide ? 1 : 0, note: tidy(d.note, 300) };
+  } },
+  rec: { max: 1000, clean(d) { // one recipe
+    const title = tidy(d.title, 120); if (!title) return null;
+    const num = x => x == null || x === '' || !isFinite(+x) ? null : Math.max(0, Math.min(100000, Math.round(+x * 1000) / 1000));
+    return {
+      title, desc: tidy(d.desc, 400), servings: sn(d.servings, 999), prep: sn(d.prep, 9999), cook: sn(d.cook, 9999), tags: tagList(d.tags, 12, 24),
+      ing: (Array.isArray(d.ing) ? d.ing : []).slice(0, 120).map(x => ({ group: tidy(x?.group, 40), amount: num(x?.amount), unit: tidy(x?.unit, 20), item: tidy(x?.item, 140), note: tidy(x?.note, 140) })).filter(x => x.item),
+      steps: (Array.isArray(d.steps) ? d.steps : []).slice(0, 80).map(x => String(x ?? '').trim().slice(0, 1000)).filter(Boolean),
+      tips: String(d.tips ?? '').trim().slice(0, 3000), mynote: String(d.mynote ?? '').trim().slice(0, 2000), src: tidy(d.src, 60),
+      fav: d.fav ? 1 : 0, added: sn(d.added, 1e15), rating: sn(d.rating, 5), cooked: sn(d.cooked, 9999), last: sn(d.last, 1e15), img: okJpeg(d.img, 220000),
+    };
+  } },
+  shop: { max: 600, clean(d) { // one shopping list line
+    const t = tidy(d.t, 160); if (!t) return null;
+    return { t, done: d.done ? 1 : 0, r: tidy(d.r, 80), added: sn(d.added, 1e15) };
+  } },
+};
 async function acceptLink(db, from, to) {
   await db.batch([db.prepare('UPDATE together_links SET ok = 1 WHERE a = ? AND b = ?').bind(from, to), db.prepare('DELETE FROM together_links WHERE ok = 0 AND (a IN (?1, ?2) OR b IN (?1, ?2))').bind(from, to)]);
 }
@@ -283,6 +312,25 @@ async function handle(req, env, path, origins) {
     }
     let rows = (await db.prepare('SELECT id, u, s, del, data FROM anime_items WHERE user = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, since).all()).results, more = false;
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); } // never split a batch written at the same moment
+    return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
+  }
+  if (path === '/store/sync') { // private to this person; newest edit wins per item; deletes are kept as markers
+    const coll = String(body.coll || ''), spec = Object.hasOwn(STORE, coll) ? STORE[coll] : null; need(spec, 400, 'Unknown list.');
+    await limit(db, 'st:' + me.id, 900, 900000, 'Syncing too often. Try again in a few minutes.');
+    const items = Array.isArray(body.items) ? body.items.slice(0, 40) : [], since = Math.max(0, Math.floor(+body.since) || 0), stamp = Date.now(), writes = [];
+    for (const it of items) {
+      const id = String(it?.id ?? ''); if (!/^[\w-]{1,40}$/.test(id)) continue;
+      const u = Math.min(stamp + DAY, Math.max(0, Math.floor(+it.u) || 0)), del = it.del ? 1 : 0, data = del ? '' : spec.clean(it.data && typeof it.data === 'object' ? it.data : {});
+      if (!del && !data) continue;
+      writes.push(db.prepare('INSERT INTO store_items (user, coll, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(user, coll, id) DO UPDATE SET u = excluded.u, s = excluded.s, del = excluded.del, data = excluded.data WHERE excluded.u > store_items.u').bind(me.id, coll, id, u, stamp, del, del ? '' : JSON.stringify(data)));
+    }
+    if (writes.length) {
+      const c = await db.prepare('SELECT COUNT(*) AS n FROM store_items WHERE user = ? AND coll = ? AND del = 0').bind(me.id, coll).first();
+      need(c.n < spec.max, 413, 'This list is full.');
+      await db.batch(writes);
+    }
+    let rows = (await db.prepare('SELECT id, u, s, del, data FROM store_items WHERE user = ? AND coll = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, coll, since).all()).results, more = false;
+    if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
   }
   if (path.startsWith('/together/')) {

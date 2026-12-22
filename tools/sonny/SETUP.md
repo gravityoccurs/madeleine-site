@@ -52,3 +52,7 @@ The Together tab also uses `/together/send` and `/together/inbox` (show suggesti
 ## New address
 
 The site now lives at https://ourlittlecorner.top (the old madeleine18.online expires). In the Worker's Settings → Variables, set `ORIGINS` to `https://ourlittlecorner.top`. Add the old address too, comma separated, only if it still needs to work.
+
+## Ambient and Recipe Box (saving to your account)
+
+The Ambient picker (`/ambient/`) and Recipe Box (`/recipes/`) work on their own on each device. To keep your phone and computer in sync, they use `/store/sync` with three lists (`amb`, `rec`, `shop`) kept in one new table, `store_items`, that the Worker creates by itself. Paste the newest `worker.js` to turn it on; until then the apps say saving to the account isn't switched on and everything stays on the device. They use the same login as the other apps.
