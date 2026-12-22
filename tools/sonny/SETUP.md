@@ -60,3 +60,7 @@ The Ambient picker (`/ambient/`) and Recipe Box (`/recipes/`) work on their own 
 ## Her (private wishlist, favorites, dates, gift history)
 
 The Her app (`/her/`) keeps everything in your own account through `/store/sync` (a list called `her`), so none of it is in the public code. Its "Fill in" button reads a shop page's name, price, and picture through the Worker (`/her/preview` and `/her/image`). The Worker only visits normal public https pages, never internal addresses, and some big shops block that; the app then lets you type the details or add your own photo. No new settings or secrets are needed. Paste the newest `worker.js` to turn it on.
+
+## Us (shared plans and lists)
+
+The Us app (`/us/`) shares a trip itinerary and lists between you and the person you link with. It uses the same link as Watch Together in the Anime Log (one linked person at a time), so linking in either place links both. Shared items are kept in the same `store_items` table under a key made from the two accounts, through `/us/sync`; only the two linked people can read or change them, and unlinking stops access for both. Paste the newest `worker.js` to turn it on.

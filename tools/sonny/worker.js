@@ -233,6 +233,12 @@ const STORE = {
     return { k, t, v: tidy(d.v, 400), url: okHttps(d.url), img: okJpeg(d.img, 220000), price: tidy(d.price, 20), note: tidy(d.note, 400), occ: tidy(d.occ, 30),
       pri: sn(d.pri, 3), st: sn(d.st, 2), rx: sn(d.rx, 3), d: /^\d{4}-\d{2}-\d{2}$/.test(d.d) ? d.d : '', yr: d.yr ? 1 : 0, added: sn(d.added, 1e15) };
   } },
+  us: { max: 3000, clean(d) { // shared by the two linked people: the trip, its plans, and shared lists
+    const k = ['trip', 'ev', 'list', 'li'].includes(d.k) ? d.k : ''; const t = tidy(d.t, 150); if (!k || (!t && k !== 'trip')) return null;
+    const day = x => /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '';
+    return { k, t, day: day(d.day), end: day(d.end), tm: /^\d{2}:\d{2}$/.test(d.tm) ? d.tm : '', place: tidy(d.place, 150), url: okHttps(d.url), note: tidy(d.note, 400), e: tidy(d.e, 8), list: /^[\w-]{0,40}$/.test(d.list) ? String(d.list || '') : '',
+      done: d.done ? 1 : 0, o: sn(d.o, 1e15), who: tidy(d.who, 40), added: sn(d.added, 1e15) };
+  } },
   shop: { max: 600, clean(d) { // one shopping list line
     const t = tidy(d.t, 160); if (!t) return null;
     return { t, done: d.done ? 1 : 0, r: tidy(d.r, 80), added: sn(d.added, 1e15) };
@@ -360,22 +366,24 @@ async function handle(req, env, path, origins) {
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); } // never split a batch written at the same moment
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
   }
-  if (path === '/store/sync') { // private to this person; newest edit wins per item; deletes are kept as markers
-    const coll = String(body.coll || ''), spec = Object.hasOwn(STORE, coll) ? STORE[coll] : null; need(spec, 400, 'Unknown list.');
+  if (path === '/store/sync' || path === '/us/sync') { // private to this person, or (/us/sync) shared by the two linked people; newest edit wins per item; deletes are kept as markers
+    const shared = path === '/us/sync', coll = shared ? 'us' : String(body.coll || ''), spec = Object.hasOwn(STORE, coll) && (shared || coll !== 'us') ? STORE[coll] : null; need(spec, 400, 'Unknown list.');
+    let owner = me.id;
+    if (shared) { const lk = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(me.id).first(); need(lk, 403, 'Link up with your person first.'); owner = 'us:' + [lk.a, lk.b].sort().join('|'); }
     await limit(db, 'st:' + me.id, 900, 900000, 'Syncing too often. Try again in a few minutes.');
     const items = Array.isArray(body.items) ? body.items.slice(0, 40) : [], since = Math.max(0, Math.floor(+body.since) || 0), stamp = Date.now(), writes = [];
     for (const it of items) {
       const id = String(it?.id ?? ''); if (!/^[\w-]{1,40}$/.test(id)) continue;
       const u = Math.min(stamp + DAY, Math.max(0, Math.floor(+it.u) || 0)), del = it.del ? 1 : 0, data = del ? '' : spec.clean(it.data && typeof it.data === 'object' ? it.data : {});
       if (!del && !data) continue;
-      writes.push(db.prepare('INSERT INTO store_items (user, coll, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(user, coll, id) DO UPDATE SET u = excluded.u, s = excluded.s, del = excluded.del, data = excluded.data WHERE excluded.u > store_items.u').bind(me.id, coll, id, u, stamp, del, del ? '' : JSON.stringify(data)));
+      writes.push(db.prepare('INSERT INTO store_items (user, coll, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(user, coll, id) DO UPDATE SET u = excluded.u, s = excluded.s, del = excluded.del, data = excluded.data WHERE excluded.u > store_items.u').bind(owner, coll, id, u, stamp, del, del ? '' : JSON.stringify(data)));
     }
     if (writes.length) {
-      const c = await db.prepare('SELECT COUNT(*) AS n FROM store_items WHERE user = ? AND coll = ? AND del = 0').bind(me.id, coll).first();
+      const c = await db.prepare('SELECT COUNT(*) AS n FROM store_items WHERE user = ? AND coll = ? AND del = 0').bind(owner, coll).first();
       need(c.n < spec.max, 413, 'This list is full.');
       await db.batch(writes);
     }
-    let rows = (await db.prepare('SELECT id, u, s, del, data FROM store_items WHERE user = ? AND coll = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, coll, since).all()).results, more = false;
+    let rows = (await db.prepare('SELECT id, u, s, del, data FROM store_items WHERE user = ? AND coll = ? AND s > ? ORDER BY s, id LIMIT 201').bind(owner, coll, since).all()).results, more = false;
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
   }

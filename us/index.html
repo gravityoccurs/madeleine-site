@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Us</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Our plans and shared lists.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#140810">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Us">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tools/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bgpat" aria-hidden="true"></div>
+<div class="wrap">
+ <header class="top">
+  <a class="logo" href="./" aria-label="Us home"><i></i><span>Us</span></a>
+  <div class="hactions">
+   <button class="btn sq" id="gear" type="button" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
+  </div>
+  <div class="pop" id="set" hidden>
+   <h2>Theme</h2>
+   <div class="swatches" id="themes" role="group" aria-label="Theme">
+    <button class="dot" data-t="rose" style="--s1:#ff6fa5;--s2:#c06bff" title="Rose" aria-label="Rose theme"></button>
+    <button class="dot" data-t="steel" style="--s1:#3b82f6;--s2:#22d3ee" title="Steel" aria-label="Steel theme"></button>
+    <button class="dot" data-t="forest" style="--s1:#22a05b;--s2:#a3e635" title="Forest" aria-label="Forest theme"></button>
+    <button class="dot" data-t="indigo" style="--s1:#6366f1;--s2:#a78bfa" title="Indigo" aria-label="Indigo theme"></button>
+    <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
+   </div>
+   <label class="chk"><input type="checkbox" id="calm"> Calmer motion</label>
+   <h2>Backup</h2>
+   <div class="rowf"><button class="btn sm" id="exp" type="button">Download backup</button><label class="btn sm" for="imp">Restore</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+   <div id="unlinkbox" hidden><h2>Linked</h2><p class="note" id="unlinkTxt"></p><button class="btn sm danger" id="unlink" type="button">Unlink</button></div>
+  </div>
+ </header>
+ <div id="acct"></div>
+ <div id="link"></div>
+ <div class="bar2"><div class="seg" id="tabs" role="group" aria-label="Section"></div></div>
+ <main id="view" aria-live="polite"></main>
+</div>
+
+<dialog class="ocdlg wide" id="dItem" aria-label="Edit">
+ <h2 id="iH">Add</h2>
+ <form id="fItem" method="dialog" class="stack"></form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../sonny/config.js"></script>
+<script src="../shared/acct.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
