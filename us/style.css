@@ -71,3 +71,8 @@
 
 .tm:empty{display:none}
 .ocdlg{padding-bottom:20px}
+
+.li{align-items:flex-start}
+.lt .et{font-weight:600}
+.li .ib{margin:-4px -4px 0 -6px}
+@media(max-width:480px){.qa{flex-wrap:wrap}.qa input{flex:1 1 100%}.qa .btn{flex:1}}
