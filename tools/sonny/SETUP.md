@@ -56,3 +56,7 @@ The site now lives at https://ourlittlecorner.top (the old madeleine18.online ex
 ## Ambient and Recipe Box (saving to your account)
 
 The Ambient picker (`/ambient/`) and Recipe Box (`/recipes/`) work on their own on each device. To keep your phone and computer in sync, they use `/store/sync` with three lists (`amb`, `rec`, `shop`) kept in one new table, `store_items`, that the Worker creates by itself. Paste the newest `worker.js` to turn it on; until then the apps say saving to the account isn't switched on and everything stays on the device. They use the same login as the other apps.
+
+## Her (private wishlist, favorites, dates, gift history)
+
+The Her app (`/her/`) keeps everything in your own account through `/store/sync` (a list called `her`), so none of it is in the public code. Its "Fill in" button reads a shop page's name, price, and picture through the Worker (`/her/preview` and `/her/image`). The Worker only visits normal public https pages, never internal addresses, and some big shops block that; the app then lets you type the details or add your own photo. No new settings or secrets are needed. Paste the newest `worker.js` to turn it on.

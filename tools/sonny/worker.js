@@ -1,5 +1,6 @@
 // Cloudflare Worker for Madeleine's Angels: accounts, Face ID (passkeys), sync, photo matching.
-// Also keeps private lists for the ambient picker, recipe box, and shopping list (/store/sync) in one table, per person,
+// Also keeps private lists for the ambient picker, recipe box, shopping list, and the private "her" space (/store/sync) in one table, per person,
+// and reads shop pages for names, prices and pictures (/her/preview, /her/image),
 // Also keeps Elliot's anime list (/anime/sync) in its own table, under the same accounts,
 // and suggests songs for the playlist builder (/music/suggest, uses ANTHROPIC_API_KEY; optional MUSIC_PER_DAY, default 60,
 // and MUSIC_MODEL to use a different Claude model for suggestions only).
@@ -227,11 +228,56 @@ const STORE = {
       fav: d.fav ? 1 : 0, added: sn(d.added, 1e15), rating: sn(d.rating, 5), cooked: sn(d.cooked, 9999), last: sn(d.last, 1e15), img: okJpeg(d.img, 220000),
     };
   } },
+  her: { max: 1500, clean(d) { // one thing in the private "her" space: wish, favorite, date, gift given, or store
+    const k = ['wish', 'fav', 'date', 'gift', 'store'].includes(d.k) ? d.k : ''; const t = tidy(d.t, 150); if (!k || !t) return null;
+    return { k, t, v: tidy(d.v, 400), url: okHttps(d.url), img: okJpeg(d.img, 220000), price: tidy(d.price, 20), note: tidy(d.note, 400), occ: tidy(d.occ, 30),
+      pri: sn(d.pri, 3), st: sn(d.st, 2), rx: sn(d.rx, 3), d: /^\d{4}-\d{2}-\d{2}$/.test(d.d) ? d.d : '', yr: d.yr ? 1 : 0, added: sn(d.added, 1e15) };
+  } },
   shop: { max: 600, clean(d) { // one shopping list line
     const t = tidy(d.t, 160); if (!t) return null;
     return { t, done: d.done ? 1 : 0, r: tidy(d.r, 80), added: sn(d.added, 1e15) };
   } },
 };
+
+// Reading a shop page for its name, price and picture. Only public https sites; never internal addresses.
+const badHost = h => !h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':') || h.includes('[') || /\.(local|internal|localhost|lan|home|corp)$/.test(h);
+async function safeGet(url, accept) {
+  for (let hop = 0; hop < 4; hop++) {
+    let u; try { u = new URL(url); } catch { throw new Oops(400, "That doesn't look like a web link."); }
+    need(u.protocol === 'https:' && !u.port && !u.username && !u.password && !badHost(u.hostname.toLowerCase()), 400, 'Use a normal https link to a shop page.');
+    let r; try { r = await fetch(u.href, { redirect: 'manual', headers: { 'user-agent': 'Mozilla/5.0 (compatible; OurLittleCorner/1.0)', accept, 'accept-language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(8000) }); }
+    catch { throw new Oops(502, "That shop didn't answer. You can type the details or add a photo instead."); }
+    if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location'), u).href; continue; }
+    need(r.ok, 502, 'That shop won’t let the site read the page. You can type the details or add a photo instead.');
+    return { r, u };
+  }
+  throw new Oops(502, 'That link redirects too many times.');
+}
+async function readCapped(r, max) {
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (n > max) { try { await rd.cancel(); } catch {} break; } }
+  const out = new Uint8Array(Math.min(n, max)); let o = 0; for (const p of parts) { const take = Math.min(p.length, out.length - o); if (take <= 0) break; out.set(p.subarray(0, take), o); o += take; }
+  return out;
+}
+const unent = s => String(s || '').replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => { e = e.toLowerCase(); if (e[0] === '#') { const c = e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1); try { return String.fromCodePoint(c); } catch { return ''; } } return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }[e]; });
+function pageFacts(html, base) {
+  const meta = {}; for (const m of html.matchAll(/<meta\s[^>]*>/gi)) {
+    const a = {}; for (const x of m[0].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) a[x[1].toLowerCase()] = x[2] ?? x[3];
+    const k = (a.property || a.name || a.itemprop || '').toLowerCase(); if (k && a.content != null && !(k in meta)) meta[k] = unent(a.content);
+  }
+  let ld = {}; for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let j; try { j = JSON.parse(m[1]); } catch { continue; }
+    const stack = [j]; while (stack.length) { const o = stack.pop(); if (!o || typeof o !== 'object') continue; if (Array.isArray(o)) { stack.push(...o); continue; }
+      if (o['@graph']) stack.push(o['@graph']); const ty = [].concat(o['@type'] || []).join(' ');
+      if (/Product/i.test(ty) && !ld.name) { const of = [].concat(o.offers || [])[0] || {}, im = [].concat(o.image || [])[0]; ld = { name: o.name, image: typeof im === 'object' ? im?.url : im, price: of.price ?? of.lowPrice ?? of.priceSpecification?.price, cur: of.priceCurrency ?? of.priceSpecification?.priceCurrency }; } }
+  }
+  const title = tidy(unent(meta['og:title'] || ld.name || meta['twitter:title'] || (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ''), 150);
+  let img = meta['og:image:secure_url'] || meta['og:image'] || meta['twitter:image'] || ld.image || ''; try { img = img ? new URL(img, base).href : ''; } catch { img = ''; }
+  const amt = meta['product:price:amount'] || meta['og:price:amount'] || ld.price, cur = meta['product:price:currency'] || meta['og:price:currency'] || ld.cur || '';
+  let price = ''; if (amt != null && isFinite(+String(amt).replace(/,/g, ''))) { const n = (+String(amt).replace(/,/g, '')).toFixed(2); price = !cur || cur === 'USD' ? '$' + n : n + ' ' + cur; }
+  return { title, img: okHttps(img), price, site: tidy(meta['og:site_name'], 60) || base.hostname.replace(/^www\./, '') };
+}
+const dataB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
 async function acceptLink(db, from, to) {
   await db.batch([db.prepare('UPDATE together_links SET ok = 1 WHERE a = ? AND b = ?').bind(from, to), db.prepare('DELETE FROM together_links WHERE ok = 0 AND (a IN (?1, ?2) OR b IN (?1, ?2))').bind(from, to)]);
 }
@@ -332,6 +378,20 @@ async function handle(req, env, path, origins) {
     let rows = (await db.prepare('SELECT id, u, s, del, data FROM store_items WHERE user = ? AND coll = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, coll, since).all()).results, more = false;
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
+  }
+  if (path === '/her/preview' || path === '/her/image') { // fills in a wish from a shop link; the picture comes back so the app can shrink and keep its own copy
+    await limit(db, 'hp:' + me.id, 80, 900000, 'Too many lookups. Try again in a few minutes.');
+    const url = String(body.url || '').trim().slice(0, 600);
+    if (path === '/her/preview') {
+      const { r, u } = await safeGet(url, 'text/html,application/xhtml+xml');
+      need(/html|xml/i.test(r.headers.get('content-type') || 'text/html'), 400, "That link isn't a web page.");
+      const f = pageFacts(new TextDecoder().decode(await readCapped(r, 700000)), u); need(f.title || f.img, 404, 'I could not read that page. You can type the details or add a photo instead.');
+      return f;
+    }
+    const { r } = await safeGet(url, 'image/avif,image/webp,image/png,image/jpeg,image/*'), ty = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    need(/^image\/(jpeg|png|webp|gif)$/.test(ty), 400, 'That picture is in a format I can’t use.');
+    const bytes = await readCapped(r, 3500000); need(bytes.length < 3500000, 413, 'That picture is too large.');
+    return { img: 'data:' + ty + ';base64,' + dataB64(bytes) };
   }
   if (path.startsWith('/together/')) {
     const link = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(me.id).first();
