@@ -29,3 +29,9 @@ ones go in `tools/sonny/overrides.json`, or she can add them in the app.
 The anime log at `/anime/` signs in with the same accounts and keeps each person's list in its own table (`anime_items`), separate from the Sonny Angel data.
 After changing `tools/sonny/worker.js`, paste the whole file into the Worker again (Edit code, select all, paste, deploy). Nothing else changes: the new table is created by itself the first time it is used, and no new variables are needed.
 Until that is done, the anime log still works and signs in, but shows "Sync isn't switched on at the server yet" and saves only on the device.
+
+## Playlist builder (`/music/`)
+
+Signed-in users type a vibe; the Worker asks Claude for songs (same `ANTHROPIC_API_KEY` secret as photo matching, same `MODEL`) and looks each one up in Apple's free iTunes search to get a 30-second preview.
+Songs that cannot be matched to a playable preview with confidence are left out. Optional variable: `MUSIC_PER_DAY` (default 60 suggestion requests per person per day).
+Like the anime sync, this needs the updated `tools/sonny/worker.js` pasted into the Worker once.
