@@ -14,90 +14,155 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="fx"></canvas>
+<div class="bgpat" aria-hidden="true"></div>
+<div class="bgpat hot" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
 <div class="wrap">
-<header>
- <h1>My Anime <span>Log</span></h1>
- <div class="themes" role="group" aria-label="Theme"><small>Theme</small>
-  <button class="dot" data-t="steel" style="background:linear-gradient(135deg,#3b82f6,#22d3ee)" title="Steel Blue" aria-label="Steel Blue theme"></button>
-  <button class="dot" data-t="crimson" style="background:linear-gradient(135deg,#dc2626,#f97316)" title="Crimson" aria-label="Crimson theme"></button>
-  <button class="dot" data-t="forest" style="background:linear-gradient(135deg,#22a05b,#a3e635)" title="Forest" aria-label="Forest theme"></button>
-  <button class="dot" data-t="ember" style="background:linear-gradient(135deg,#f97316,#fbbf24)" title="Ember" aria-label="Ember theme"></button>
-  <button class="dot" data-t="graphite" style="background:linear-gradient(135deg,#e5e7eb,#6b7280)" title="Graphite" aria-label="Graphite theme"></button>
+<header class="top">
+ <h1 class="logo"><span class="l1">Anime</span><span class="l2">Log</span></h1>
+ <label class="searchbox"><span class="sr">Search</span>
+  <input class="search" id="q" type="search" placeholder="Search your list" aria-label="Search your list" autocomplete="off">
+  <kbd>/</kbd></label>
+ <nav class="modes" aria-label="View">
+  <button class="mode on" id="mLib" type="button">Library</button>
+  <button class="mode" id="mStats" type="button">Stats</button>
+ </nav>
+ <div class="hactions">
+  <button class="btn pri big" id="add" type="button">+ Add anime</button>
+  <button class="btn sq" id="gear" type="button" aria-label="Look and feel" aria-expanded="false" title="Look and feel">⚙</button>
+ </div>
+ <div class="pop" id="set" hidden>
+  <h2>Theme</h2>
+  <div class="swatches" id="themes" role="group" aria-label="Theme">
+   <button class="dot" data-t="steel" style="--s1:#3b82f6;--s2:#22d3ee" title="Steel" aria-label="Steel theme"></button>
+   <button class="dot" data-t="crimson" style="--s1:#dc2626;--s2:#f97316" title="Crimson" aria-label="Crimson theme"></button>
+   <button class="dot" data-t="forest" style="--s1:#22a05b;--s2:#a3e635" title="Forest" aria-label="Forest theme"></button>
+   <button class="dot" data-t="ember" style="--s1:#f97316;--s2:#fbbf24" title="Ember" aria-label="Ember theme"></button>
+   <button class="dot" data-t="indigo" style="--s1:#6366f1;--s2:#a78bfa" title="Indigo" aria-label="Indigo theme"></button>
+   <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
+  </div>
+  <h2>Background</h2>
+  <div class="pats" id="pats" role="group" aria-label="Background pattern">
+   <button data-p="dots" type="button"><i></i>Screentone</button>
+   <button data-p="rays" type="button"><i></i>Speed lines</button>
+   <button data-p="grid" type="button"><i></i>Blueprint</button>
+   <button data-p="hatch" type="button"><i></i>Crosshatch</button>
+   <button data-p="waves" type="button"><i></i>Waves</button>
+   <button data-p="none" type="button"><i></i>Plain</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="calm"> Calmer motion <small>(no tilt, spotlight, or confetti)</small></label>
+  <div class="popfoot"><button class="btn" id="helpb" type="button">Keyboard shortcuts</button></div>
  </div>
 </header>
 <div class="acct" id="acct"></div>
 
-<section class="stats" id="stats"></section>
-<div class="bar" id="bar" aria-hidden="true"></div>
+<main id="libview">
+ <section class="ribbon" id="stats" aria-label="Totals"></section>
+ <div class="bar" id="bar" aria-hidden="true"></div>
 
-<div class="tools">
- <input class="search" id="q" type="search" placeholder="Search titles, genres, or notes" aria-label="Search">
- <select id="sort" aria-label="Sort">
-  <option value="new">Recently added</option><option value="title">Title A to Z</option>
-  <option value="rating">Highest rated</option><option value="year">Newest year</option>
- </select>
- <button class="btn" id="view" title="Toggle grid or list">List view</button>
- <button class="btn" id="rand">Pick for me</button>
- <button class="btn pri" id="add">+ Add anime</button>
-</div>
-<div class="tabs" id="tabs" role="tablist"></div>
-<div class="grid" id="grid"></div>
+ <section class="cont" id="cont" hidden aria-label="Continue watching"></section>
 
-<div class="tools" style="margin-top:34px;justify-content:center">
- <button class="btn" id="exp">Export backup</button>
- <label class="btn" style="cursor:pointer;display:inline-block;color:var(--ink)">Import backup<input type="file" id="imp" accept="application/json" hidden></label>
+ <div class="tabwrap"><div class="tabs" id="tabs" role="tablist"><i class="ind" id="ind"></i></div></div>
+ <div class="tools">
+  <select id="sort" aria-label="Sort">
+   <option value="new">Recently added</option><option value="upd">Recently updated</option><option value="title">Title A to Z</option>
+   <option value="rating">Highest rated</option><option value="year">Newest year</option>
+  </select>
+  <div class="seg" id="views" role="group" aria-label="Layout">
+   <button data-v="poster" type="button" title="Posters">▦</button><button data-v="list" type="button" title="List">☰</button><button data-v="compact" type="button" title="Compact">▪▪</button>
+  </div>
+  <button class="btn" id="rand" type="button">Pick for me</button>
+ </div>
+ <div class="chips" id="chips"></div>
+ <div class="grid" id="grid"></div>
+</main>
+
+<main id="statview" hidden></main>
+
+<div class="foot">
+ <button class="btn" id="exp" type="button">Export backup</button>
+ <label class="btn" style="cursor:pointer">Import backup<input type="file" id="imp" accept="application/json" hidden></label>
 </div>
 </div>
 
 <dialog id="dlg"><form id="f" method="dialog">
- <h2 id="dt" style="font-size:24px">Add anime</h2>
- <div style="position:relative"><label>Title <small style="font-weight:500">(type 3+ letters to auto-fill details)</small><input id="fTitle" required maxlength="120" autocomplete="off" placeholder="e.g. Fullmetal Alchemist: Brotherhood"></label>
-  <div class="sug" id="sug" role="listbox" hidden></div></div>
- <div class="row">
-  <label>Status<select id="fStatus"></select></label>
-  <label>Year<input id="fYear" type="number" min="1950" max="2100" placeholder="2009"></label>
- </div>
- <div class="row">
-  <label>Episodes watched<input id="fSeen" type="number" min="0" value="0"></label>
-  <label>Total episodes<input id="fTotal" type="number" min="0" placeholder="12"></label>
- </div>
- <div class="coverpick">
-  <div class="cprev" id="cprev"><span>No image</span></div>
-  <div class="cctl">
-   <b>Cover image</b>
-   <div style="display:flex;gap:8px;flex-wrap:wrap">
+ <div class="dgrid">
+  <aside class="dleft">
+   <div class="cprev" id="cprev"><span>No image</span></div>
+   <button type="button" class="btn" id="cposter" hidden>Use official poster</button>
+   <div class="cbtns">
     <button type="button" class="btn" id="cpick">Choose photo</button>
     <button type="button" class="btn" id="cclear">Remove</button>
    </div>
    <input id="cfile" type="file" accept="image/*" hidden>
    <input id="curl" type="url" placeholder="or paste an image link" aria-label="Cover image link">
+   <div class="watchbox" id="watchbox"></div>
+  </aside>
+  <div class="dright">
+   <h2 id="dt">Add anime</h2>
+   <div style="position:relative"><label>Title <small>(type 3+ letters to auto-fill)</small><input id="fTitle" required maxlength="120" autocomplete="off" placeholder="e.g. Fullmetal Alchemist: Brotherhood"></label>
+    <div class="sug" id="sug" role="listbox" hidden></div></div>
+   <div class="field"><span class="fl">Status</span>
+    <div class="segs" id="fSeg" role="group" aria-label="Status"></div>
+    <input type="hidden" id="fStatus" value="plan"></div>
+   <div class="row3">
+    <div class="field"><span class="fl">Episodes watched</span>
+     <div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button><input id="fSeen" type="number" min="0" value="0" aria-label="Episodes watched"><button type="button" data-step="1" aria-label="One more">+</button></div></div>
+    <label>Total episodes<input id="fTotal" type="number" min="0" placeholder="12"></label>
+    <label>Seasons<input id="fSeasons" type="number" min="1" placeholder="1"></label>
+   </div>
+   <div class="row3">
+    <label>Year<input id="fYear" type="number" min="1950" max="2100" placeholder="2009"></label>
+    <label>Started<input id="fStart" type="date"></label>
+    <label>Finished<input id="fEnd" type="date"></label>
+   </div>
+   <label>Genres <small>(comma separated)</small><input id="fGenres" placeholder="Action, Fantasy, Comedy"></label>
+   <div class="row2">
+    <div class="field"><span class="fl">Rating</span><span id="fRate"></span></div>
+    <div class="field"><span class="fl">Times rewatched</span>
+     <div class="stepper"><button type="button" data-rew="-1" aria-label="One fewer">−</button><input id="fRew" type="number" min="0" value="0" aria-label="Times rewatched"><button type="button" data-rew="1" aria-label="One more">+</button></div></div>
+   </div>
+   <label>Notes<textarea id="fNotes" rows="3" placeholder="Favorite moments, who recommended it"></textarea></label>
+   <div class="acts">
+    <button type="button" class="btn danger" id="del" hidden>Delete</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn" id="cancel">Cancel</button>
+    <button class="btn pri" id="save">Save anime</button>
+   </div>
   </div>
  </div>
- <label>Seasons <small style="font-weight:500">(episodes total counts all seasons)</small><input id="fSeasons" type="number" min="1" placeholder="1"></label>
- <label>Genres (comma separated)<input id="fGenres" placeholder="Action, Fantasy, Comedy"></label>
- <label>Rating <span id="fRate"></span></label>
- <label>Notes<textarea id="fNotes" rows="3" placeholder="Favorite moments, where to watch, who recommended it"></textarea></label>
- <div class="acts">
-  <button type="button" class="btn danger" id="del" hidden>Delete</button>
-  <span style="flex:1"></span>
-  <button type="button" class="btn" id="cancel">Cancel</button>
-  <button class="btn pri" id="save">Save anime</button>
- </div>
 </form></dialog>
+
 <dialog id="ldlg"><form id="lf" method="dialog">
- <h2 style="font-size:24px">Sign in</h2>
- <p style="margin:0;color:var(--mute);font-size:14px">Use the same username and password as Madeleine’s Angels. Your list will sync between your phone and PC.</p>
+ <h2>Sign in</h2>
+ <p class="soft">Use the same username and password as Madeleine’s Angels. Your list will sync between your phone and PC.</p>
  <label>Username<input id="lUser" name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="2" maxlength="30"></label>
  <label>Password<input id="lPass" name="pass" type="password" autocomplete="current-password" required></label>
  <p class="err" id="lErr" role="alert"></p>
  <div class="acts"><button type="button" class="btn" id="lcancel">Cancel</button><button class="btn pri" id="lgo">Sign in</button></div>
  <button type="button" class="btn" id="lface" hidden>Sign in with Face ID</button>
 </form></dialog>
+
+<dialog id="pdlg"><div class="pick">
+ <p class="soft">Tonight’s pick</p>
+ <div class="reel" id="reel"><span id="reelT">…</span></div>
+ <p class="soft" id="reelM"></p>
+ <div class="acts"><button class="btn" id="pagain" type="button">Spin again</button><span style="flex:1"></span><button class="btn" id="pclose" type="button">Close</button><button class="btn pri" id="pgo" type="button">Start watching</button></div>
+</div></dialog>
+
+<dialog id="hdlg"><div class="help">
+ <h2>Shortcuts</h2>
+ <dl><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>n</kbd></dt><dd>Add anime</dd><dt><kbd>g</kbd></dt><dd>Change layout</dd><dt><kbd>s</kbd></dt><dd>Library or stats</dd><dt><kbd>?</kbd></dt><dd>This list</dd><dt><kbd>Esc</kbd></dt><dd>Close anything</dd></dl>
+ <p class="soft">Tip: type a title in search, and if nothing matches, press Enter to add it.</p>
+ <div class="acts"><span style="flex:1"></span><button class="btn pri" id="hclose" type="button">Got it</button></div>
+</div></dialog>
+
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tact">Undo</button></div>
 
 <script src="../sonny/config.js"></script>
