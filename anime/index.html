@@ -133,6 +133,7 @@
    <label>Notes<textarea id="fNotes" rows="3" placeholder="Favorite moments, who recommended it"></textarea></label>
    <div class="acts">
     <button type="button" class="btn danger" id="del" hidden>Delete</button>
+    <button type="button" class="btn" id="tsend" hidden>Send</button>
     <span style="flex:1"></span>
     <button type="button" class="btn" id="cancel">Cancel</button>
     <button class="btn pri" id="save">Save anime</button>
@@ -171,6 +172,20 @@
  <div class="yhead"><h2 id="yT">Your year in anime</h2><select id="ySel" aria-label="Year"></select></div>
  <div id="yBody"></div>
  <div class="acts"><button class="btn" id="yimg" type="button">Save image</button><span style="flex:1"></span><button class="btn pri" id="yclose" type="button">Done</button></div>
+</div></dialog>
+
+<dialog id="sdlg"><div class="send">
+ <h2>Send a show</h2>
+ <p class="soft">Send <b id="sTitle"></b> to <b id="sTo"></b>. It will wait in their Together tab.</p>
+ <label>Note <small>(optional)</small><textarea id="sNote" rows="3" maxlength="200" placeholder="You have to watch this one"></textarea></label>
+ <p class="err" id="sErr" role="alert"></p>
+ <div class="acts"><span style="flex:1"></span><button class="btn" id="scancel" type="button">Cancel</button><button class="btn pri" id="sgo" type="button">Send</button></div>
+</div></dialog>
+
+<dialog id="tydlg"><div class="year">
+ <div class="yhead"><h2 id="tyT">Our year</h2><select id="tySel" aria-label="Year"></select></div>
+ <div id="tyBody"></div>
+ <div class="acts"><button class="btn" id="tyimg" type="button">Save image</button><span style="flex:1"></span><button class="btn pri" id="tyclose" type="button">Done</button></div>
 </div></dialog>
 
 <dialog id="hdlg"><div class="help">

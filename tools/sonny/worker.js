@@ -29,6 +29,9 @@ const setup = db => ready ||= db.batch([
   'CREATE TABLE IF NOT EXISTS together_links (a TEXT, b TEXT, ok INTEGER DEFAULT 0, at INTEGER, PRIMARY KEY (a, b))',
   'CREATE TABLE IF NOT EXISTS together_items (pair TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (pair, id))',
   'CREATE INDEX IF NOT EXISTS together_by_sync ON together_items (pair, s)',
+  'CREATE TABLE IF NOT EXISTS together_notes (pair TEXT, item TEXT, ep INTEGER, user TEXT, text TEXT, emoji TEXT, u INTEGER, PRIMARY KEY (pair, item, ep, user))',
+  'CREATE TABLE IF NOT EXISTS together_recs (id TEXT PRIMARY KEY, frm TEXT, to_u TEXT, data TEXT, at INTEGER, state INTEGER DEFAULT 0)',
+  'CREATE INDEX IF NOT EXISTS together_recs_to ON together_recs (to_u, state)',
 ].map(q => db.prepare(q))).catch(e => { ready = null; throw e; });
 
 // Counts attempts under a key and refuses past the limit.
@@ -138,7 +141,7 @@ function cleanTogether(d) {
   const n = (x, max) => Math.max(0, Math.min(max, Math.floor(+x) || 0)), t = (x, max) => String(x ?? '').slice(0, max);
   return {
     title: t(d.title, 120).trim() || 'Untitled', status: ['plan', 'watching', 'done'].includes(d.status) ? d.status : 'plan',
-    year: d.year ? n(d.year, 2100) : '', total: n(d.total, 5000), seen: n(d.seen, 5000), kind: t(d.kind, 12).trim(),
+    year: d.year ? n(d.year, 2100) : '', total: n(d.total, 5000), kind: t(d.kind, 12).trim(),
     genres: (Array.isArray(d.genres) ? d.genres : []).slice(0, 6).map(g => t(g, 30)).filter(Boolean),
     cover: typeof d.cover === 'string' && /^https:\/\/[^\s"'<>]{1,500}$/.test(d.cover) ? d.cover : '', notes: t(d.notes, 500),
   };
@@ -313,6 +316,53 @@ async function handle(req, env, path, origins) {
     if (path === '/together/leave') { // also cancels invites in either direction; shared shows stay saved if you link again
       await db.prepare('DELETE FROM together_links WHERE a = ?1 OR b = ?1').bind(me.id).run(); return { ok: true };
     }
+    if (path === '/together/note') { // a note on one episode; the other person only sees it after they have watched that episode too
+      await limit(db, 'tn:' + me.id, 120, 3600000, 'Too many notes. Try again in a bit.');
+      need(link, 403, 'You are not linked with anyone yet.');
+      const item = String(body.item || ''), ep = Math.floor(+body.ep) || 0;
+      need(/^[\w-]{1,40}$/.test(item) && ep >= 1 && ep <= 5000, 400, 'Pick an episode.');
+      const row = await db.prepare('SELECT del, data FROM together_items WHERE pair = ? AND id = ?').bind(pair, item).first(); need(row && !row.del, 404, 'That show is gone.');
+      need((JSON.parse(row.data).pg?.[me.id] || 0) >= ep, 400, 'Mark that episode as watched first.');
+      const text = tidy(body.text, 280), emoji = tidy(body.emoji, 8);
+      if (!text && !emoji) await db.prepare('DELETE FROM together_notes WHERE pair = ? AND item = ? AND ep = ? AND user = ?').bind(pair, item, ep, me.id).run();
+      else await db.prepare('INSERT INTO together_notes (pair, item, ep, user, text, emoji, u) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(pair, item, ep, user) DO UPDATE SET text = ?5, emoji = ?6, u = ?7').bind(pair, item, ep, me.id, text, emoji, now).run();
+      return { ok: true };
+    }
+    if (path === '/together/notes') {
+      need(link, 403, 'You are not linked with anyone yet.');
+      const item = String(body.item || ''); need(/^[\w-]{1,40}$/.test(item), 400, 'Pick a show.');
+      const row = await db.prepare('SELECT del, data FROM together_items WHERE pair = ? AND id = ?').bind(pair, item).first(), seen = row && !row.del ? (JSON.parse(row.data).pg?.[me.id] || 0) : 0;
+      const rows = (await db.prepare('SELECT ep, user, text, emoji FROM together_notes WHERE pair = ? AND item = ? ORDER BY ep').bind(pair, item).all()).results, byEp = {};
+      for (const x of rows) { const e = byEp[x.ep] ||= { ep: x.ep, mine: null, theirs: null }; if (x.user === me.id) e.mine = { text: x.text, emoji: x.emoji }; else e.theirs = x.ep <= seen ? { text: x.text, emoji: x.emoji } : { locked: true }; }
+      return { seen, notes: Object.values(byEp) };
+    }
+    if (path === '/together/match') { // compares the shows you have both rated in your own lists
+      await limit(db, 'tm:' + me.id, 60, 3600000, 'Too many tries. Try again later.');
+      need(link, 403, 'You are not linked with anyone yet.');
+      const load = async id => { const m = new Map(); for (const r of (await db.prepare('SELECT data FROM anime_items WHERE user = ? AND del = 0').bind(id).all()).results) { const d = JSON.parse(r.data), k = plain(d.title); if (k) m.set(k, { title: d.title, rating: +d.rating || 0, status: d.status }); } return m; };
+      const [mine, theirs] = [await load(me.id), await load(otherId)], both = [], plans = [];
+      for (const [k, a] of mine) { const b = theirs.get(k); if (!b) continue; if (a.rating > 0 && b.rating > 0) both.push({ title: a.title, mine: a.rating, theirs: b.rating }); if (a.status === 'plan' && b.status === 'plan') plans.push(a.title); }
+      const mean = both.length ? both.reduce((t, x) => t + Math.abs(x.mine - x.theirs), 0) / both.length : 0;
+      const notes = (await db.prepare('SELECT COUNT(*) AS n FROM together_notes WHERE pair = ?').bind(pair).first()).n;
+      return { count: both.length, score: both.length >= 3 ? Math.round(Math.max(0, 1 - mean / 4) * 100) : null, loved: both.filter(x => x.mine >= 4 && x.theirs >= 4).slice(0, 8).map(x => x.title), apart: both.filter(x => Math.abs(x.mine - x.theirs) >= 2).slice(0, 5), plans: plans.slice(0, 8), notes };
+    }
+    if (path === '/together/send') { // suggest a show to your partner; it waits in their inbox
+      await limit(db, 'tr:' + me.id, 30, DAY, 'You have sent a lot today. Try again tomorrow.');
+      need(link, 403, 'You are not linked with anyone yet.');
+      const x = body.show && typeof body.show === 'object' ? body.show : {}, title = tidy(x.title, 120); need(title, 400, 'Pick a show to send.');
+      need((await db.prepare('SELECT COUNT(*) AS n FROM together_recs WHERE to_u = ? AND state = 0').bind(otherId).first()).n < 100, 429, 'Their inbox is full.');
+      const data = { title, year: x.year ? Math.min(2100, Math.floor(+x.year) || 0) : '', kind: tidy(x.kind, 12), total: Math.min(5000, Math.floor(+x.total) || 0), genres: (Array.isArray(x.genres) ? x.genres : []).slice(0, 6).map(g => tidy(g, 30)).filter(Boolean), cover: typeof x.cover === 'string' && /^https:\/\/[^\s"'<>]{1,500}$/.test(x.cover) ? x.cover : '', note: tidy(body.note, 200) };
+      await db.prepare('INSERT INTO together_recs (id, frm, to_u, data, at, state) VALUES (?, ?, ?, ?, ?, 0)').bind(rand(12), me.id, otherId, JSON.stringify(data), now).run();
+      return { ok: true };
+    }
+    if (path === '/together/inbox') {
+      const rows = (await db.prepare('SELECT r.id, r.at, r.data, u.shown FROM together_recs r JOIN users u ON u.id = r.frm WHERE r.to_u = ? AND r.state = 0 ORDER BY r.at DESC LIMIT 50').bind(me.id).all()).results;
+      return { items: rows.map(r => ({ id: r.id, at: r.at, from: r.shown, data: JSON.parse(r.data) })) };
+    }
+    if (path === '/together/inbox/act') {
+      const act = { added: 1, dismissed: 2 }[body.action]; need(act, 400, 'Pick an action.');
+      await db.prepare('UPDATE together_recs SET state = ? WHERE id = ? AND to_u = ? AND state = 0').bind(act, String(body.id || '').slice(0, 40), me.id).run(); return { ok: true };
+    }
     if (path === '/together/sync') {
       await limit(db, 'ts:' + me.id, 900, 900000, 'Syncing too often. Try again in a few minutes.');
       need(link, 403, 'You are not linked with anyone yet.');
@@ -323,9 +373,10 @@ async function handle(req, env, path, origins) {
         const ex = await db.prepare('SELECT u, del, data FROM together_items WHERE pair = ? AND id = ?').bind(pair, id).first();
         if (del) { if (ex && ex.u >= u) continue; writes.push(db.prepare('INSERT INTO together_items (pair, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, 1, \'\') ON CONFLICT(pair, id) DO UPDATE SET u = excluded.u, s = excluded.s, del = 1, data = \'\'').bind(pair, id, u, stamp)); continue; }
         if (ex && ex.del && ex.u >= u) continue;
-        const old = ex && !ex.del ? JSON.parse(ex.data) : null, r = { ...(old?.r || {}) };
+        const old = ex && !ex.del ? JSON.parse(ex.data) : null, r = { ...(old?.r || {}) }, pg = { ...(old?.pg || {}) }, newer = !ex || u > ex.u, cl = cleanTogether(it.data);
         if (it.data && it.data.mine !== undefined) r[me.id] = rate5(it.data.mine);
-        const newer = !ex || u > ex.u, data = newer ? { ...cleanTogether(it.data), r, by: old?.by || me.id } : { ...old, r };
+        if (it.data && it.data.mySeen !== undefined) pg[me.id] = Math.min((newer ? cl.total : old?.total) || 5000, Math.max(0, Math.floor(+it.data.mySeen) || 0));
+        const data = newer ? { ...cl, r, pg, by: old?.by || me.id, lb: me.id, da: cl.status === 'done' ? (old?.da || stamp) : 0 } : { ...old, r, pg };
         writes.push(db.prepare('INSERT INTO together_items (pair, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, 0, ?5) ON CONFLICT(pair, id) DO UPDATE SET u = ?3, s = ?4, del = 0, data = ?5').bind(pair, id, newer ? u : ex.u, stamp, JSON.stringify(data)));
       }
       if (writes.length) {
@@ -337,7 +388,7 @@ async function handle(req, env, path, origins) {
       if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
       return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, partner: await nameOf(otherId), items: rows.map(r => {
         if (r.del) return { id: r.id, u: r.u, del: 1, data: null };
-        const { r: rt = {}, by, ...d } = JSON.parse(r.data); return { id: r.id, u: r.u, del: 0, data: { ...d, mine: rt[me.id] || 0, theirs: rt[otherId] || 0, mineBy: by === me.id } };
+        const { r: rt = {}, pg: pr = {}, by, lb, da, ...d } = JSON.parse(r.data); return { id: r.id, u: r.u, del: 0, data: { ...d, seen: Math.max(0, ...Object.values(pr)), mine: rt[me.id] || 0, theirs: rt[otherId] || 0, mySeen: pr[me.id] || 0, theirSeen: pr[otherId] || 0, mineBy: by === me.id, lastByMe: lb === me.id, doneAt: da || 0 } };
       }) };
     }
   }

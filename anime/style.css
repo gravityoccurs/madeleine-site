@@ -204,7 +204,8 @@ dialog{background:rgba(22,26,38,.62);-webkit-backdrop-filter:blur(40px) saturate
 dialog::backdrop{background:rgba(3,5,10,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 dialog[open]{animation:pop .35s cubic-bezier(.2,1.2,.4,1)}
 #ldlg,#pdlg,#hdlg{max-width:min(440px,94vw)}
-#rdlg,#ydlg{max-width:min(640px,94vw)}
+#rdlg,#ydlg,#tydlg{max-width:min(640px,94vw)}
+#sdlg{max-width:min(460px,94vw)}
 dialog h2{font:700 26px/1.1 var(--f);letter-spacing:-.03em;margin-bottom:16px}
 label,.field{display:block;margin-bottom:14px;font-weight:600;font-size:14px}
 label small{color:var(--mute);font-weight:500}
@@ -343,6 +344,26 @@ input[type=date]{color-scheme:dark}
 .tmatch{margin:4px 0 0;font-size:13px;color:var(--a2);font-weight:600}
 .titem .acts{margin-top:10px}.titem .btn{padding:5px 13px;font-size:14px}
 @media (max-width:760px){.titem{grid-template-columns:72px 1fr;gap:12px}.tp .art b{font-size:34px}}
+.mode{position:relative}
+.nb{font-style:normal;position:absolute;top:-5px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:700;background:#ff4d6d;color:#fff;box-shadow:0 4px 12px -2px rgba(255,77,109,.6);animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.tmatchp{display:flex;gap:20px;align-items:center;padding:16px 20px;border-radius:26px;margin-bottom:12px}
+.mring{flex:none;width:110px;height:110px;border-radius:50%;display:grid;place-content:center;text-align:center;background:conic-gradient(from 0deg,var(--a),var(--a2),var(--a3),var(--a));padding:4px;position:relative}
+.mring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#0d1019}
+.mring b,.mring span{position:relative}.mring b{font:800 30px/1 var(--f);letter-spacing:-.04em}.mring span{font-size:12px;color:var(--mute);font-weight:500}
+.mtxt{display:grid;gap:6px;min-width:0}.mtxt p{margin:0}.mtxt small{display:block;color:var(--mute);font-weight:500}.mtxt b{font-weight:600}
+.tprog{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:2px 0 8px}.tprog small{display:block}.tprog span{font-size:12px;color:var(--mute);font-weight:500}
+.tdual{display:grid;gap:2px;margin:4px 0}.tdual span{font-size:12px;color:var(--mute);font-weight:500}.tdual .prog{margin:0 0 4px}
+.tframe{flex:0 0 min(330px,86vw)}
+.tnotes{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.tn{display:grid;grid-template-columns:52px 1fr;gap:8px;margin-bottom:8px}.tn p{margin:0 0 2px;font-size:14px}.tep{font-weight:700;color:var(--a2);font-size:13px}
+.lock{color:var(--mute);font-style:italic}
+.lnk{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:12px;padding:0 4px}
+.nform{display:grid;gap:8px;margin-top:8px}.nform select,.nform input{margin:0}
+.nemo{display:flex;gap:6px;flex-wrap:wrap}.nemo button{width:40px;height:36px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.nemo button:hover{transform:scale(1.15)}.nemo button[aria-pressed=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 30%,transparent)}
+.titem .acts{flex-wrap:wrap}
+@media (max-width:760px){.tmatchp{flex-direction:column;align-items:flex-start}}
 @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes beat{50%{transform:scale(1.35)}}
