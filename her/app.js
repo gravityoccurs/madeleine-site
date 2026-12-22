@@ -140,5 +140,5 @@ $("#exp").onclick=()=>{const b=new Blob([JSON.stringify({app:"her",v:1,when:new 
 $("#imp").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;try{const d=JSON.parse(await fl.text());if(!d||d.app!=="her"||!Array.isArray(d.items))throw 0;const have=new Set(col.all().map(x=>x.id)),n=d.items.filter(x=>x&&x.id&&x.k&&x.t&&!have.has(x.id));col.putMany(n);toast(n.length?"Restored "+n.length+" item"+(n.length>1?"s":""):"Nothing new in that backup")}catch{toast("That doesn’t look like a backup from this app")}};
 
 // ---------- go ----------
-applyLook();col.ready.then(refresh);
+applyLook();col.ready.then(()=>{refresh();Acct.sync()});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

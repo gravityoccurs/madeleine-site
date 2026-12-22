@@ -462,7 +462,8 @@ const STORE = {
     const num = x => x == null || x === '' || !isFinite(+x) ? null : Math.max(0, Math.min(100000, Math.round(+x * 1000) / 1000));
     return {
       title, desc: tidy(d.desc, 400), servings: sn(d.servings, 999), prep: sn(d.prep, 9999), cook: sn(d.cook, 9999), tags: tagList(d.tags, 12, 24),
-      ing: (Array.isArray(d.ing) ? d.ing : []).slice(0, 120).map(x => ({ group: tidy(x?.group, 40), amount: num(x?.amount), unit: tidy(x?.unit, 20), item: tidy(x?.item, 140), note: tidy(x?.note, 140) })).filter(x => x.item),
+      ing: (Array.isArray(d.ing) ? d.ing : []).slice(0, 120).map(x => ({ group: tidy(x?.group, 40), amount: num(x?.amount), unit: tidy(x?.unit, 20), item: tidy(x?.item, 140), note: tidy(x?.note, 140),
+        ...(q => q.length ? { subs: q } : {})((Array.isArray(x?.subs) ? x.subs : []).slice(0, 5).map(y => ({ amount: num(y?.amount), unit: tidy(y?.unit, 20), item: tidy(y?.item, 140), note: tidy(y?.note, 200) })).filter(y => y.item)) })).filter(x => x.item),
       steps: (Array.isArray(d.steps) ? d.steps : []).slice(0, 80).map(x => String(x ?? '').trim().slice(0, 1000)).filter(Boolean),
       tips: String(d.tips ?? '').trim().slice(0, 3000), mynote: String(d.mynote ?? '').trim().slice(0, 2000), src: tidy(d.src, 60),
       fav: d.fav ? 1 : 0, added: sn(d.added, 1e15), rating: sn(d.rating, 5), cooked: sn(d.cooked, 9999), last: sn(d.last, 1e15), img: okJpeg(d.img, 220000),
