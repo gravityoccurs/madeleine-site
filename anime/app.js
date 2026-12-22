@@ -1,7 +1,7 @@
 const ST={watching:["Watching","var(--watching)"],completed:["Completed","var(--completed)"],plan:["Plan to watch","var(--plan)"],hold:["On hold","var(--hold)"],dropped:["Dropped","var(--dropped)"]};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let formCover="",formWatch=[],formKind="",formPoster="",list=[],tab="all",genre="",mode="lib",editing=null,formRate=0,tmr,lastKey="",popId=null;
+let formCover="",formWatch=[],formKind="",formPoster="",list=[],tab="all",genre="",lst="",formLists=[],recs=[],recSeen=new Set(),mode="lib",editing=null,formRate=0,tmr,lastKey="",popId=null;
 const KEY="anime-log-v1";
 const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const wr=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -51,21 +51,30 @@ function countTo(el,to,suffix){if(reduce()||!isFinite(to)){el.textContent=to+(su
  const from=+el.dataset.n||0;el.dataset.n=to;if(from===to){el.textContent=to+(suffix||"");return}
  const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/600),v=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));el.textContent=v+(suffix||"");if(k<1)requestAnimationFrame(f)})(t0)}
 function buzz(n=8){if(!reduce()&&navigator.vibrate)try{navigator.vibrate(n)}catch(e){}}
+const L=x=>x.lists||[];
+const dayStr=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function logEps(x,n){if(n<=0)return;const w={...(x.wd||{})},t=today();w[t]=(w[t]||0)+n;const k=Object.keys(w).sort();x.wd=Object.fromEntries(k.slice(-400).map(d=>[d,w[d]]))}
+function dayMap(){const m={};list.forEach(x=>Object.entries(x.wd||{}).forEach(([d,n])=>m[d]=(m[d]||0)+n));return m}
+function streakInfo(m){m=m||dayMap();const ds=Object.keys(m).sort();let best=0,run=0,prev=null;
+ for(const d of ds){const t=new Date(d+"T00:00:00");run=prev&&Math.round((t-prev)/864e5)===1?run+1:1;prev=t;if(run>best)best=run}
+ let cur=0,c=new Date();c.setHours(0,0,0,0);if(!m[dayStr(c)])c.setDate(c.getDate()-1);
+ while(m[dayStr(c)]){cur++;c.setDate(c.getDate()-1)}
+ return{cur,best,days:ds.length,max:Math.max(0,...Object.values(m))}}
 // status changes keep the start and finish dates tidy
 function setStatus(x,s){const was=x.status;x.status=s;
  if(s!=="plan"&&!x.started)x.started=today();
  if(s==="completed"){if(x.total)x.seen=x.total;if(!x.finished)x.finished=today()}
  if(s==="plan"){x.seen=0}
  return was!==s}
-function finish(x){if(setStatus(x,"completed")){popId=x.id;confetti();buzz(20);toast("Finished "+x.title+"!")}}
+function finish(x){const b0=x.seen;if(setStatus(x,"completed")){logEps(x,x.seen-b0);popId=x.id;confetti();buzz(20);toast("Finished "+x.title+"!")}}
 
 // ---------- render ----------
 function render(skip){
  if(mode==="stats"){renderStats();if(skip!==1)save();return}
  const {eps,h}=fmtHours(),rated=list.filter(x=>x.rating>0),avg=rated.length?(rated.reduce((a,x)=>a+x.rating,0)/rated.length).toFixed(1):"–";
  const rb=$("#stats");
- if(!rb.children.length)rb.innerHTML=["Anime logged","Completed","Episodes watched","Hours watched","Average rating"].map((l,i)=>'<div class="stat"><b data-k="'+i+'"></b><span>'+l+'</span></div>').join("");
- const vals=[list.length,list.filter(x=>x.status==="completed").length,eps,h,avg];
+ if(!rb.children.length)rb.innerHTML=["Anime logged","Completed","Episodes watched","Hours watched","Average rating","Day streak"].map((l,i)=>'<div class="stat"><b data-k="'+i+'"></b><span>'+l+'</span></div>').join("");
+ const vals=[list.length,list.filter(x=>x.status==="completed").length,eps,h,avg,streakInfo().cur];
  vals.forEach((v,i)=>{const b=rb.querySelector('[data-k="'+i+'"]');if(typeof v==="number")countTo(b,v,i===3?"h":"");else b.innerHTML=v+(rated.length?' <em>★</em>':"")});
  const n=list.length||1;$("#bar").innerHTML=Object.keys(ST).map(k=>'<i title="'+ST[k][0]+'" style="background:'+ST[k][1]+';width:'+(list.filter(x=>x.status===k).length/n*100)+'%"></i>').join("");
  // continue watching
@@ -85,11 +94,14 @@ function render(skip){
  const gc={};list.forEach(x=>x.genres.forEach(g=>gc[g]=(gc[g]||0)+1));
  const top=Object.entries(gc).sort((a,b)=>b[1]-a[1]).slice(0,12).map(e=>e[0]);if(genre&&!top.includes(genre)&&gc[genre])top.push(genre);if(genre&&!gc[genre])genre="";
  $("#chips").innerHTML=top.map(g=>'<button class="chip" data-g="'+esc(g)+'" aria-pressed="'+(genre===g)+'">'+esc(g)+'</button>').join("");
+ // your lists
+ const lc={};list.forEach(x=>L(x).forEach(n=>lc[n]=(lc[n]||0)+1));if(lst&&!lc[lst])lst="";
+ $("#lchips").innerHTML=Object.keys(lc).sort((a,b)=>a.localeCompare(b)).map(n=>'<button class="chip lst" data-l="'+esc(n)+'" aria-pressed="'+(lst===n)+'">'+esc(n)+' <em>'+lc[n]+'</em></button>').join("");
  // cards
  const q=$("#q").value.trim().toLowerCase(),s=$("#sort").value;
- let v=list.filter(x=>(tab==="all"||(tab==="fav"?x.fav:x.status===tab))&&(!genre||x.genres.includes(genre))&&(!q||(x.title+" "+x.genres.join(" ")+" "+x.notes).toLowerCase().includes(q)));
+ let v=list.filter(x=>(tab==="all"||(tab==="fav"?x.fav:x.status===tab))&&(!genre||x.genres.includes(genre))&&(!lst||L(x).includes(lst))&&(!q||(x.title+" "+x.genres.join(" ")+" "+x.notes).toLowerCase().includes(q)));
  v.sort((a,b)=>s==="title"?a.title.localeCompare(b.title):s==="rating"?b.rating-a.rating:s==="year"?(b.year||0)-(a.year||0):s==="upd"?(b.u||0)-(a.u||0):b.added-a.added);
- const key=[tab,genre,q,s,prefs.v,list.length].join("|"),anim=key!==lastKey&&!reduce();lastKey=key;
+ const key=[tab,genre,lst,q,s,prefs.v,list.length].join("|"),anim=key!==lastKey&&!reduce();lastKey=key;
  const g=$("#grid");g.className="grid"+(prefs.v==="poster"?"":" "+prefs.v);
  g.innerHTML=v.length?v.map((x,i)=>{const p=pctOf(x),c=ST[x.status][1],pop=popId===x.id;
   return '<article class="card'+(anim?" in":"")+(pop?" pop":"")+'" style="--h:'+hue(x.title)+';--c:'+c+';animation-delay:'+Math.min(i,14)*35+'ms" data-id="'+x.id+'">'+
@@ -121,11 +133,18 @@ function renderStats(){
  const ys=Object.keys(yr).sort().slice(-8),ym=Math.max(1,...ys.map(y=>yr[y]));
  const best=[...list].filter(x=>x.rating>0).sort((a,b)=>b.rating-a.rating)[0],long=[...list].sort((a,b)=>b.seen-a.seen)[0],rew=[...list].sort((a,b)=>(b.rewatch||0)-(a.rewatch||0))[0],{eps,h}=fmtHours();
  const hl=(t,x,extra)=>x?'<div><small>'+t+'</small><b data-edit="'+x.id+'">'+esc(x.title)+'</b><small>'+extra+'</small></div>':"";
- sv.innerHTML='<div class="sgrid">'+
+ const si=streakInfo(),dm=dayMap(),dots=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dayStr(d);dots.push('<i class="'+(dm[k]?"on":"")+'" title="'+k+(dm[k]?": "+dm[k]+" ep":"")+'"></i>')}
+ const done=cnt("completed"),fives=list.filter(x=>x.rating===5).length,rated=list.filter(x=>x.rating>0).length,gset=new Set();list.forEach(x=>x.genres.forEach(g=>gset.add(g)));
+ const lnames=new Set();list.forEach(x=>L(x).forEach(n=>lnames.add(n)));
+ const BD=[["Getting started","Log 5 shows",list.length,5],["Finisher","Complete 10 shows",done,10],["Completionist","Complete 50 shows",done,50],["First hundred","Watch 100 episodes",eps,100],["Five hundred","Watch 500 episodes",eps,500],["One thousand","Watch 1,000 episodes",eps,1000],["On a roll","Watch 3 days in a row",si.best,3],["Week warrior","Watch 7 days in a row",si.best,7],["Unstoppable","Watch 30 days in a row",si.best,30],["Marathon","12 episodes in one day",si.max,12],["Critic","Rate 25 shows",rated,25],["Five-star taste","Give five 5-star ratings",fives,5],["Explorer","Watch across 10 genres",gset.size,10],["Curator","Make 3 lists",lnames.size,3],["Rewatcher","Rewatch a show once",list.filter(x=>x.rewatch>0).length,1]];
+ const got=BD.filter(b=>b[2]>=b[3]).length;
+ sv.innerHTML='<div class="yrrow"><button class="btn pri" id="yrb" type="button">Year in review</button></div><div class="sgrid">'+
  '<section class="panel"><h2>By status</h2><div class="donut"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" stroke="var(--line)"/>'+segs+'</svg><div class="mid"><div><b>'+list.length+'</b><br><span>shows</span></div></div><div class="legend">'+Object.keys(ST).map(k=>'<span><i style="background:'+ST[k][1]+'"></i>'+ST[k][0]+' · '+cnt(k)+'</span>').join("")+'</div></div></section>'+
  '<section class="panel"><h2>Your ratings</h2><div class="cols">'+hist.map((n,i)=>'<div class="col" title="'+(i+1)/2+' stars: '+n+'"><b>'+(n||"")+'</b><i style="height:'+(n/hm*100)+'%;animation-delay:'+i*40+'ms"></i><span>'+(i%2?(i+1)/2:"")+'</span></div>').join("")+'</div></section>'+
  '<section class="panel"><h2>Top genres</h2>'+(gt.length?gt.map(e=>'<div class="hbar"><span>'+esc(e[0])+'</span><span class="t"><i style="width:'+e[1]/gmax*100+'%"></i></span><span>'+e[1]+'</span></div>').join(""):'<p class="nodata">Add genres to see them here.</p>')+'</section>'+
  '<section class="panel"><h2>Finished per year</h2>'+(ys.length?'<div class="cols">'+ys.map((y,i)=>'<div class="col"><b>'+yr[y]+'</b><i style="height:'+yr[y]/ym*100+'%;animation-delay:'+i*40+'ms"></i><span>'+y+'</span></div>').join("")+'</div>':'<p class="nodata">Finish a show and it will appear here.</p>')+'</section>'+
+ '<section class="panel"><h2>Streak</h2><div class="streak"><div><b>'+si.cur+'</b><span>day streak</span></div><div><b>'+si.best+'</b><span>best</span></div><div><b>'+si.days+'</b><span>days logged</span></div></div><div class="sdots">'+dots.join("")+'</div><p class="nodata" style="margin-top:10px;font-size:13px">Days count when you tap +1 or log episodes. Counting starts from your first log after this update.</p></section>'+
+ '<section class="panel wide"><h2>Badges · '+got+' of '+BD.length+'</h2><div class="badges">'+BD.map(b=>{const ok=b[2]>=b[3];return '<div class="badge'+(ok?" got":"")+'"><div class="bic">'+(ok?"✓":Math.round(Math.min(1,b[2]/b[3])*100)+"%")+'</div><div><b>'+b[0]+'</b><small>'+(ok?b[1]:b[1]+" · "+Math.min(b[2],b[3])+"/"+b[3])+'</small></div></div>'}).join("")+'</div></section>'+
  '<section class="panel wide"><h2>Highlights</h2><div class="hl">'+hl("Top rated",best,best?best.rating+" ★":"")+hl("Most episodes watched",long,long?long.seen+" episodes":"")+(rew&&rew.rewatch?hl("Most rewatched",rew,"×"+(rew.rewatch+1)):"")+'<div><small>Total time</small><b style="cursor:default">'+h+' hours</b><small>'+eps+' episodes at about 24 minutes</small></div></div></section></div>'}
 function setMode(m){mode=m;$("#libview").hidden=m!=="lib";$("#statview").hidden=m!=="stats";$("#mLib").classList.toggle("on",m==="lib");$("#mStats").classList.toggle("on",m==="stats");lastKey="";render(1);if(m==="lib")requestAnimationFrame(moveInd)}
 $("#mLib").onclick=()=>setMode("lib");$("#mStats").onclick=()=>setMode("stats");
@@ -133,10 +152,11 @@ $("#mLib").onclick=()=>setMode("lib");$("#mStats").onclick=()=>setMode("stats");
 // ---------- interactions ----------
 const byId=id=>list.find(z=>String(z.id)===String(id));
 function rateFromEvent(e){const star=e.target.closest(".star");if(!star)return null;const r=star.getBoundingClientRect(),i=+star.dataset.i;return e.clientX-r.left<r.width/2?i-.5:i}
-function plusOne(x){if(x.status==="plan")setStatus(x,"watching");if(!x.started)x.started=today();x.seen++;buzz();
+function plusOne(x){if(x.status==="plan")setStatus(x,"watching");if(!x.started)x.started=today();x.seen++;logEps(x,1);buzz();
  if(x.total&&x.seen>=x.total){x.seen=x.total;finish(x)}render()}
 document.addEventListener("click",e=>{
  const sp=e.target.closest("[data-splus]");if(sp){const x=byId(sp.dataset.splus);if(x)plusOne(x);return}
+ if(e.target.closest("#yrb")){openYear();return}
  const ed=e.target.closest("[data-edit]");
  if(ed&&!e.target.closest(".quick,.heart")&&(ed.closest("#cont")||ed.closest("#statview")||ed.closest("#grid"))){const x=byId(ed.dataset.edit);if(x)openDlg(x);return}
  const c=e.target.closest("#grid .card");if(!c)return;const x=byId(c.dataset.id);if(!x)return;
@@ -148,6 +168,7 @@ document.addEventListener("click",e=>{
  const st=e.target.closest(".stars");if(st){const r=rateFromEvent(e);if(r!==null){x.rating=x.rating===r?0:r;render()}}});
 $("#grid").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.edit)openDlg(byId(e.target.dataset.edit))});
 $("#tabs").addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render(1)}});
+$("#lchips").addEventListener("click",e=>{const c=e.target.closest("[data-l]");if(c){lst=lst===c.dataset.l?"":c.dataset.l;render(1)}});
 $("#chips").addEventListener("click",e=>{const c=e.target.closest("[data-g]");if(c){genre=genre===c.dataset.g?"":c.dataset.g;render(1)}});
 $("#q").oninput=()=>{if(mode!=="lib")setMode("lib");else render(1)};$("#sort").onchange=()=>render(1);
 $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){const q=$("#q").value.trim();if(q&&!$("#grid .card")){e.preventDefault();openDlg(null,q);$("#q").value="";render(1)}}
@@ -177,6 +198,8 @@ addEventListener("keydown",e=>{
  else if(e.key==="n"){e.preventDefault();openDlg()}
  else if(e.key==="g"){prefs.v=prefs.v==="poster"?"list":prefs.v==="list"?"compact":"poster";saveP();applyLook();render(1)}
  else if(e.key==="s"){setMode(mode==="lib"?"stats":"lib")}
+ else if(e.key==="r")$("#recb").click()
+ else if(e.key==="y")openYear()
  else if(e.key==="?")$("#hdlg").showModal()});
 
 // ---------- add and edit dialog ----------
@@ -197,7 +220,7 @@ function drawWatch(){const t=$("#fTitle").value.trim(),box=$("#watchbox");let h=
  h+='<p>These open the service in a new tab. Streaming sites don’t allow their video to play inside other websites.</p>';box.innerHTML=h}
 function openDlg(x,title){editing=x||null;$("#dt").textContent=x?"Edit anime":"Add anime";$("#del").hidden=!x;
  $("#fTitle").value=x?x.title:(title||"");setFormStatus(x?x.status:(tab in ST?tab:"plan"));$("#fYear").value=x?.year||"";$("#fSeen").value=x?x.seen:0;$("#fTotal").value=x?.total||"";$("#fSeasons").value=x?.seasons||"";
- $("#fGenres").value=x?x.genres.join(", "):"";$("#fNotes").value=x?x.notes:"";$("#fStart").value=x?.started||"";$("#fEnd").value=x?.finished||"";$("#fRew").value=x?.rewatch||0;
+ $("#fGenres").value=x?x.genres.join(", "):"";$("#fNotes").value=x?x.notes:"";formLists=x?[...L(x)]:[];if(!x&&lst)formLists=[lst];drawFormLists();$("#fListNew").value="";$("#fStart").value=x?.started||"";$("#fEnd").value=x?.finished||"";$("#fRew").value=x?.rewatch||0;
  formWatch=x&&Array.isArray(x.watch)?x.watch.map(w=>({...w})):[];formKind=x?.kind||"";formPoster="";$("#cposter").hidden=true;
  setCover(x?x.cover||"":"");setFormRate(x?x.rating:0);drawWatch();$("#del").textContent="Delete";$("#del").dataset.sure="";dlg.showModal();$("#fTitle").focus();
  if(!x&&title)$("#fTitle").dispatchEvent(new Event("input"))}
@@ -210,10 +233,16 @@ $("#f").addEventListener("submit",e=>{e.preventDefault();
  if(total&&seen>total)seen=total;if(status==="completed"&&total)seen=total;if(status==="plan")seen=0;
  const dv=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
  const d={title:$("#fTitle").value.trim(),status,year:+$("#fYear").value||"",seen,total,seasons:+$("#fSeasons").value||"",cover:formCover,genres:$("#fGenres").value.split(",").map(s=>s.trim()).filter(Boolean),rating:formRate,notes:$("#fNotes").value.trim(),
-  started:dv($("#fStart").value)||(status!=="plan"?today():""),finished:dv($("#fEnd").value)||(status==="completed"?today():""),rewatch:Math.max(0,+$("#fRew").value||0),kind:formKind,watch:formWatch};
+  started:dv($("#fStart").value)||(status!=="plan"?today():""),finished:dv($("#fEnd").value)||(status==="completed"?today():""),rewatch:Math.max(0,+$("#fRew").value||0),kind:formKind,watch:formWatch,lists:[...formLists]};
+ if(seen>(editing?editing.seen:0)){const t=today(),w={...(editing&&editing.wd||{})};w[t]=(w[t]||0)+seen-(editing?editing.seen:0);d.wd=Object.fromEntries(Object.keys(w).sort().slice(-400).map(k=>[k,w[k]]))}
+ else if(editing&&editing.wd)d.wd=editing.wd;
  if(!d.title)return;const wasDone=editing&&editing.status==="completed";
  if(editing)Object.assign(editing,d);else list.push({id:Date.now(),fav:false,added:Date.now(),...d});
  if(status==="completed"&&!wasDone){confetti();popId=editing?editing.id:list[list.length-1].id}dlg.close();render()});
+function drawFormLists(){const all=[...new Set([...list.flatMap(L),...formLists])].sort((a,b)=>a.localeCompare(b));
+ $("#fLists").innerHTML=all.length?all.map(n=>'<button type="button" class="chip lst" data-fl="'+esc(n)+'" aria-pressed="'+formLists.includes(n)+'">'+esc(n)+'</button>').join(""):'<small>No lists yet. Type a name below to make one.</small>'}
+$("#fLists").addEventListener("click",e=>{const b=e.target.closest("[data-fl]");if(!b)return;const n=b.dataset.fl;formLists=formLists.includes(n)?formLists.filter(z=>z!==n):[...formLists,n].slice(0,12);drawFormLists()});
+$("#fListNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const n=e.target.value.trim().slice(0,30);if(n&&!formLists.includes(n)&&formLists.length<12)formLists.push(n);e.target.value="";drawFormLists()}});
 // cover image: your own photo by default; the official poster is one tap away
 function setCover(src){formCover=src||"";const p=$("#cprev");p.innerHTML=formCover?'<img alt="Cover preview">':'<span>No image</span>';
  if(formCover){const im=p.querySelector("img");im.onerror=()=>{p.innerHTML="<span>Image failed to load</span>"};im.src=formCover}
@@ -277,7 +306,7 @@ $("#imp").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  d.forEach((x,i)=>{if(!x||titles.has(norm(x.title)))return;let id=x.id||Date.now()+i;if(ids.has(String(id)))id=Date.now()*1000+i+Math.floor(Math.random()*999);
   titles.add(norm(x.title));ids.add(String(id));add++;
   list.push({id,title:String(x.title||"Untitled"),status:ST[x.status]?x.status:"plan",year:x.year||"",seen:+x.seen||0,total:+x.total||0,genres:Array.isArray(x.genres)?x.genres:[],rating:+x.rating||0,notes:x.notes||"",fav:!!x.fav,seasons:+x.seasons||"",cover:x.cover||"",added:x.added||Date.now()+i,
-   started:x.started||"",finished:x.finished||"",rewatch:+x.rewatch||0,kind:x.kind||"",watch:Array.isArray(x.watch)?x.watch:[]})});
+   started:x.started||"",finished:x.finished||"",rewatch:+x.rewatch||0,kind:x.kind||"",watch:Array.isArray(x.watch)?x.watch:[],lists:Array.isArray(x.lists)?x.lists:[],wd:x.wd&&typeof x.wd==="object"?x.wd:{}})});
  render();toast(add?"Added "+add+" anime from the backup"+(d.length>add?" ("+(d.length-add)+" already in your list)":""):"Everything in that backup was already in your list")}catch(_){toast("That file isn’t a valid backup")}})};
 
 // ---- Accounts and sync: the same login as Madeleine's Angels (same server, same usernames) ----
@@ -358,6 +387,75 @@ $("#lf").addEventListener("submit",e=>{e.preventDefault();const user=$("#lUser")
 $("#lface").onclick=e=>busyDo(e.currentTarget,async()=>{
  const o=await call("/passkey/start",{for:"login"},false),c=await navigator.credentials.get({publicKey:{challenge:unb64(o.challenge),rpId:location.hostname,userVerification:"required",timeout:90000}});
  signedIn(await call("/passkey/login",{id:c.id,clientData:b64(c.response.clientDataJSON),authData:b64(c.response.authenticatorData),sig:b64(c.response.signature)},false))});
+// ---------- what to watch next (Claude) ----------
+const rdlg=$("#rdlg");
+function recCards(){$("#rout").innerHTML=recs.map((r,i)=>{const a=r.a||{};return '<div class="rec" data-i="'+i+'" style="--h:'+hue(r.title)+';animation-delay:'+i*70+'ms"><div class="rp"><div class="art"><b>'+esc([...r.title][0].toUpperCase())+'</b></div>'+(a.poster?'<img src="'+esc(a.poster)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</div>'+
+ '<div class="rb"><h3>'+esc(r.title)+'</h3><small>'+esc([a.kind,a.year,a.eps?a.eps+" eps":"",(a.genres||[]).slice(0,3).join(", ")].filter(Boolean).join(" · "))+'</small><p>'+esc(r.why)+'</p><div class="acts"><button class="btn pri" data-radd="'+i+'" type="button">Add to plan</button><button class="btn" data-rno="'+i+'" type="button">Not for me</button></div></div></div>'}).join("")}
+async function recGo(){const st=$("#rstat");
+ if(!session){st.innerHTML='Sign in to get recommendations. <button class="btn" id="rsign" type="button">Sign in</button>';return}
+ const loved=[...list].filter(x=>x.rating>=4||(x.fav&&x.rating>=3)).sort((a,b)=>b.rating-a.rating).slice(0,40).map(x=>({title:x.title,rating:x.rating,genres:x.genres})),
+  disliked=list.filter(x=>(x.rating>0&&x.rating<=2)||x.status==="dropped").slice(0,25).map(x=>({title:x.title})),mood=$("#rmood").value.trim();
+ if(!loved.length&&!mood){st.textContent="Rate a few shows 4 stars or higher first, or tell me what you’re in the mood for.";return}
+ st.textContent="Thinking about your taste…";$("#rgo").disabled=true;$("#rout").innerHTML="";recs=[];
+ try{
+  const r=await call("/anime/recommend",{loved,disliked,have:[...list.map(x=>x.title),...recSeen],mood,count:6});
+  if(r.v!==1)throw new Error("The server is still running an older version. Paste the newest worker.js into Cloudflare to turn this on.");
+  st.textContent=r.read||"";
+  const have=new Set(list.map(x=>normT(x.title)));
+  recs=await Promise.all(r.shows.map(async x=>{let a=null;try{a=(await searchAniList(x.title))[0]||null}catch(e){}return{title:a?a.title:x.title,why:x.why,a}}));
+  recs=recs.filter(x=>!have.has(normT(x.title))).slice(0,7);
+  if(!recs.length)st.textContent="Nothing new this time. Try describing a mood.";recCards();
+ }catch(e){st.textContent=e.status===404||/Not found/.test(e.message)?"Recommendations need the newest server file. Paste worker.js into Cloudflare to switch them on.":e.message}
+ finally{$("#rgo").disabled=false}}
+$("#recb").onclick=()=>{rdlg.showModal();if(!recs.length&&!$("#rstat").textContent)$("#rstat").textContent="Ask for a few ideas, or add a mood like “short and cozy”."};
+$("#rgo").onclick=recGo;$("#rclose").onclick=()=>rdlg.close();
+$("#rmood").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();recGo()}});
+rdlg.addEventListener("click",async e=>{
+ if(e.target===rdlg){rdlg.close();return}
+ if(e.target.id==="rsign"){rdlg.close();$("#lErr").textContent="";$("#lface").hidden=!hasFace();$("#ldlg").showModal();return}
+ const ad=e.target.closest("[data-radd]"),no=e.target.closest("[data-rno]"),b=ad||no;if(!b)return;
+ const i=+(ad?ad.dataset.radd:no.dataset.rno),r=recs[i];if(!r)return;recSeen.add(r.title);recs[i]=null;
+ const card=b.closest(".rec");card.style.transition="all .35s";card.style.opacity=0;card.style.transform="scale(.94)";setTimeout(()=>card.remove(),300);
+ if(no)return;
+ const a=r.a||{},x={id:Date.now()+i,title:r.title,status:"plan",year:a.year||"",seen:0,total:a.eps||0,seasons:1,genres:a.genres||[],rating:0,notes:"",fav:false,added:Date.now(),cover:"",started:"",finished:"",rewatch:0,kind:a.kind||"",watch:a.watch||[],lists:[]};
+ list.push(x);render();toast("Added "+r.title+" to your plan");
+ if(a.id)try{const c=await aniChain(a.id);x.seasons=c.seasons;x.total=c.eps;render(1);save()}catch(_){}});
+
+// ---------- year in review ----------
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function recap(y){y=String(y);const fin=list.filter(x=>(x.finished||"").startsWith(y)),dm={};
+ list.forEach(x=>Object.entries(x.wd||{}).forEach(([d,n])=>{if(d.startsWith(y))dm[d]=(dm[d]||0)+n}));
+ let eps=Object.values(dm).reduce((a,b)=>a+b,0);if(!eps)eps=fin.reduce((a,x)=>a+(x.seen||0),0);
+ const gc={};fin.forEach(x=>x.genres.forEach(g=>gc[g]=(gc[g]||0)+1));const tg=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];
+ const mc=Array(12).fill(0);if(Object.keys(dm).length)Object.entries(dm).forEach(([d,n])=>mc[+d.slice(5,7)-1]+=n);else fin.forEach(x=>{const m=+x.finished.slice(5,7)-1;if(m>=0)mc[m]++});
+ const bm=Math.max(...mc),rated=fin.filter(x=>x.rating>0);
+ return{y,fin,eps,hours:Math.round(eps*24/60),genre:tg?tg[0]:"",month:bm>0?MONTHS[mc.indexOf(bm)]:"",avg:rated.length?(rated.reduce((a,x)=>a+x.rating,0)/rated.length).toFixed(1):"",
+  top:[...fin].sort((a,b)=>b.rating-a.rating||a.title.localeCompare(b.title)).slice(0,5),streak:streakInfo(dm).best,added:list.filter(x=>x.added&&new Date(x.added).getFullYear()==y).length}}
+function yearsWithData(){const s=new Set([String(new Date().getFullYear())]);list.forEach(x=>{if(x.finished)s.add(x.finished.slice(0,4));Object.keys(x.wd||{}).forEach(d=>s.add(d.slice(0,4)))});return[...s].sort().reverse()}
+function drawYear(){const y=$("#ySel").value,r=recap(y),b=$("#yBody");$("#yT").textContent="Your "+y+" in anime";
+ if(!r.fin.length&&!r.eps){b.innerHTML='<p class="soft">Nothing logged for '+y+' yet. Finish a show or tap +1 on an episode and it will show up here.</p>';$("#yimg").disabled=true;return}
+ $("#yimg").disabled=false;
+ const big=[[r.fin.length,"shows finished"],[r.eps,"episodes"],[r.hours,"hours"],[r.streak,"day best streak"]];
+ b.innerHTML='<div class="ygrid">'+big.map((x,i)=>'<div class="ybig" style="animation-delay:'+i*90+'ms"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join("")+'</div>'+
+  '<div class="ylines">'+(r.genre?'<div><small>Top genre</small><b>'+esc(r.genre)+'</b></div>':"")+(r.month?'<div><small>Busiest month</small><b>'+r.month+'</b></div>':"")+(r.avg?'<div><small>Average rating</small><b>'+r.avg+' ★</b></div>':"")+(r.added?'<div><small>New in your list</small><b>'+r.added+'</b></div>':"")+'</div>'+
+  (r.top.length?'<h3 class="sec">'+(r.top.length>1?'Your top '+r.top.length:'Your top show')+'</h3><ol class="ytop">'+r.top.map((x,i)=>'<li style="animation-delay:'+(300+i*80)+'ms"><span class="rk">'+(i+1)+'</span><span class="yp" style="--h:'+hue(x.title)+'"><span class="art"><b>'+esc([...x.title][0].toUpperCase())+'</b></span>'+(x.cover?'<img src="'+esc(x.cover)+'" alt="" onerror="this.remove()">':'')+'</span><span class="yt">'+esc(x.title)+'</span>'+starsHTML(x.rating,false)+'</li>').join("")+'</ol>':"")}
+function openYear(){const ys=yearsWithData(),cur=String(new Date().getFullYear());$("#ySel").innerHTML=ys.map(y=>'<option>'+y+'</option>').join("");
+ const withData=ys.find(y=>recap(y).fin.length||recap(y).eps);$("#ySel").value=ys.includes(cur)&&(recap(cur).fin.length||recap(cur).eps)?cur:(withData||cur);drawYear();$("#ydlg").showModal()}
+$("#ySel").onchange=drawYear;$("#yclose").onclick=()=>$("#ydlg").close();$("#ydlg").addEventListener("click",e=>{if(e.target===$("#ydlg"))$("#ydlg").close()});
+$("#yimg").onclick=()=>{const r=recap($("#ySel").value),W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim(),F='-apple-system,"SF Pro Display","Inter","Segoe UI",system-ui,sans-serif';
+ g.fillStyle=v("--bg")||"#07090f";g.fillRect(0,0,W,H);
+ const orb=(x,y,rad,col)=>{const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,col);gr.addColorStop(1,"transparent");g.fillStyle=gr;g.globalAlpha=.6;g.fillRect(0,0,W,H);g.globalAlpha=1};
+ orb(150,120,800,v("--a")||"#4c9bff");orb(980,1250,850,v("--a3")||"#8a7dff");orb(900,200,500,v("--a2")||"#34d4f0");
+ const rr=(x,y,w,h,rad)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,rad):g.rect(x,y,w,h);g.fillStyle="rgba(255,255,255,.09)";g.fill();g.strokeStyle="rgba(255,255,255,.22)";g.lineWidth=2;g.stroke()};
+ g.fillStyle="#fff";g.font="800 76px "+F;g.fillText("My "+r.y+" in anime",70,150);
+ const big=[[r.fin.length,"shows finished"],[r.eps,"episodes watched"],[r.hours,"hours"],[r.streak,"day best streak"]];
+ big.forEach((b,i)=>{const x=70+(i%2)*480,y=210+Math.floor(i/2)*200;rr(x,y,450,170,36);g.fillStyle="#fff";g.font="800 88px "+F;g.fillText(String(b[0]),x+36,y+100);g.fillStyle="rgba(255,255,255,.7)";g.font="600 30px "+F;g.fillText(b[1],x+38,y+144)});
+ let y=660;const line=(a,b)=>{if(!b)return;g.fillStyle="rgba(255,255,255,.65)";g.font="600 28px "+F;g.fillText(a,70,y);g.fillStyle="#fff";g.font="700 34px "+F;g.fillText(b,330,y);y+=52};
+ line("Top genre",r.genre);line("Busiest month",r.month);line("Average rating",r.avg?r.avg+" stars":"");
+ y+=24;if(r.top.length){g.fillStyle="rgba(255,255,255,.65)";g.font="700 28px "+F;g.fillText((r.top.length>1?"MY TOP "+r.top.length:"MY TOP SHOW"),70,y);y+=30;
+  r.top.forEach((x,i)=>{rr(70,y,940,92,28);g.fillStyle=v("--a2")||"#34d4f0";g.font="800 44px "+F;g.fillText(String(i+1),104,y+63);g.fillStyle="#fff";g.font="700 36px "+F;let t=x.title;while(g.measureText(t).width>680&&t.length>4)t=t.slice(0,-2);if(t!==x.title)t+="…";g.fillText(t,170,y+60);g.fillStyle="#ffc53d";g.font="700 32px "+F;if(x.rating)g.fillText(x.rating+" ★",880,y+58);y+=108})}
+ c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="anime-"+r.y+".png";a.click();toast("Image saved")})};
+
 // confetti, in the theme colors
 const cv=$("#fx"),cx=cv.getContext("2d");let parts=[],raf;
 function confetti(n=120){if(reduce())return;cv.width=innerWidth;cv.height=innerHeight;
