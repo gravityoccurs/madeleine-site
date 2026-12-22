@@ -81,6 +81,9 @@ function cleanAnime(d) {
     year: d.year ? n(d.year, 2100) : '', seen: n(d.seen, 5000), total: n(d.total, 5000), seasons: d.seasons ? n(d.seasons, 100) : '',
     genres: (Array.isArray(d.genres) ? d.genres : []).slice(0, 8).map(g => t(g, 30)).filter(Boolean),
     rating: Math.min(5, Math.round(n(d.rating * 2, 10)) / 2), notes: t(d.notes, 2000), fav: d.fav ? 1 : 0, added: n(d.added, 1e15), cover,
+    started: /^\d{4}-\d{2}-\d{2}$/.test(d.started) ? d.started : '', finished: /^\d{4}-\d{2}-\d{2}$/.test(d.finished) ? d.finished : '',
+    rewatch: n(d.rewatch, 99), kind: t(d.kind, 12).trim(),
+    watch: (Array.isArray(d.watch) ? d.watch : []).slice(0, 6).map(w => ({ site: t(w && w.site, 30).trim(), url: t(w && w.url, 400) })).filter(w => w.site && /^https:\/\/[^\s"'<>]+$/.test(w.url)),
   };
 }
 
