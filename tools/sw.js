@@ -1,6 +1,6 @@
 // App files: newest from the network, saved copy when offline. Libraries are saved the first time they're used.
-const APP='tools-app-v2';
-const CORE=['./','style.css','app.js','t-convert.js','t-image.js','t-pdf.js','t-util.js','t-util2.js','t-discord.js'];
+const APP='tools-app-v3';
+const CORE=['./','style.css','app.js','t-convert.js','t-image.js','t-pdf.js','t-util.js','t-util2.js','t-discord.js','t-collage.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('tools-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
