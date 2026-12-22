@@ -26,6 +26,9 @@ const setup = db => ready ||= db.batch([
   'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, expires INTEGER)',
   'CREATE TABLE IF NOT EXISTS anime_items (user TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (user, id))',
   'CREATE INDEX IF NOT EXISTS anime_by_sync ON anime_items (user, s)',
+  'CREATE TABLE IF NOT EXISTS together_links (a TEXT, b TEXT, ok INTEGER DEFAULT 0, at INTEGER, PRIMARY KEY (a, b))',
+  'CREATE TABLE IF NOT EXISTS together_items (pair TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (pair, id))',
+  'CREATE INDEX IF NOT EXISTS together_by_sync ON together_items (pair, s)',
 ].map(q => db.prepare(q))).catch(e => { ready = null; throw e; });
 
 // Counts attempts under a key and refuses past the limit.
@@ -129,6 +132,19 @@ async function suggestSongs(env, body) {
   return { v: 2, read: tidy(parsed.read, 500), songs: picks.slice(0, count + 4) };
 }
 
+// Watch together: two linked accounts share one list. Each person keeps their own rating; the server only lets you change yours.
+function cleanTogether(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const n = (x, max) => Math.max(0, Math.min(max, Math.floor(+x) || 0)), t = (x, max) => String(x ?? '').slice(0, max);
+  return {
+    title: t(d.title, 120).trim() || 'Untitled', status: ['plan', 'watching', 'done'].includes(d.status) ? d.status : 'plan',
+    year: d.year ? n(d.year, 2100) : '', total: n(d.total, 5000), seen: n(d.seen, 5000), kind: t(d.kind, 12).trim(),
+    genres: (Array.isArray(d.genres) ? d.genres : []).slice(0, 6).map(g => t(g, 30)).filter(Boolean),
+    cover: typeof d.cover === 'string' && /^https:\/\/[^\s"'<>]{1,500}$/.test(d.cover) ? d.cover : '', notes: t(d.notes, 500),
+  };
+}
+const rate5 = x => Math.min(5, Math.round(Math.max(0, +x || 0) * 2) / 2);
+
 // Anime recommendations: Claude reads the person's ratings and suggests shows by how they feel, not just genre.
 const REC_RULES = `You recommend anime by feel: pacing, tone, themes, how the story hits, and what the person seems to enjoy, not just genre or studio.
 - Use their highly rated shows as the taste signal and their low ratings or dropped shows as what to avoid.
@@ -184,6 +200,9 @@ async function identify(env, origin, image) {
   return (Array.isArray(list) ? list : []).slice(0, 60).map(f => ({ ids: [...new Set((Array.isArray(f.matches) ? f.matches : []).map(n => c.ids[n]).filter(Boolean))].slice(0, 5), sure: f.sure === true })).filter(f => f.ids.length);
 }
 
+async function acceptLink(db, from, to) {
+  await db.batch([db.prepare('UPDATE together_links SET ok = 1 WHERE a = ? AND b = ?').bind(from, to), db.prepare('DELETE FROM together_links WHERE ok = 0 AND (a IN (?1, ?2) OR b IN (?1, ?2))').bind(from, to)]);
+}
 async function handle(req, env, path, origins) {
   const db = env.DB; need(db, 500, 'The database is not connected yet.'); await setup(db);
   const len = +(req.headers.get('content-length') || 0); need(len < 5000000, 413, 'That is too large.');
@@ -262,6 +281,65 @@ async function handle(req, env, path, origins) {
     let rows = (await db.prepare('SELECT id, u, s, del, data FROM anime_items WHERE user = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, since).all()).results, more = false;
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); } // never split a batch written at the same moment
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
+  }
+  if (path.startsWith('/together/')) {
+    const link = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(me.id).first();
+    const otherId = link && (link.a === me.id ? link.b : link.a), pair = link && [link.a, link.b].sort().join('|');
+    const nameOf = async id => (await db.prepare('SELECT shown FROM users WHERE id = ?').bind(id).first())?.shown || '';
+    if (path === '/together/status') {
+      const inc = (await db.prepare('SELECT u.shown FROM together_links l JOIN users u ON u.id = l.a WHERE l.b = ? AND l.ok = 0').bind(me.id).all()).results.map(r => r.shown);
+      const out = (await db.prepare('SELECT u.shown FROM together_links l JOIN users u ON u.id = l.b WHERE l.a = ? AND l.ok = 0').bind(me.id).all()).results.map(r => r.shown);
+      return { partner: link ? await nameOf(otherId) : null, incoming: inc, outgoing: out };
+    }
+    if (path === '/together/invite') {
+      await limit(db, 'ti:' + me.id, 15, 3600000, 'Too many invites. Try again in an hour.');
+      need(!link, 409, 'You are already watching together with someone.');
+      const u = await db.prepare('SELECT id FROM users WHERE name = ?').bind(String(body.user || '').trim().toLowerCase().slice(0, 40)).first();
+      if (u && u.id !== me.id) {
+        const back = await db.prepare('SELECT 1 AS x FROM together_links WHERE a = ? AND b = ? AND ok = 0').bind(u.id, me.id).first();
+        if (back) { await acceptLink(db, u.id, me.id); return { sent: true, linked: true }; }
+        await db.prepare('INSERT INTO together_links (a, b, ok, at) VALUES (?, ?, 0, ?) ON CONFLICT(a, b) DO NOTHING').bind(me.id, u.id, now).run();
+      }
+      return { sent: true }; // same answer whether or not the name exists, so names cannot be guessed
+    }
+    if (path === '/together/accept') {
+      need(!link, 409, 'You are already watching together with someone.');
+      const u = await db.prepare('SELECT id FROM users WHERE name = ?').bind(String(body.user || '').trim().toLowerCase().slice(0, 40)).first();
+      need(u, 404, 'That invite is gone.');
+      need(await db.prepare('SELECT 1 AS x FROM together_links WHERE a = ? AND b = ? AND ok = 0').bind(u.id, me.id).first(), 404, 'That invite is gone.');
+      need(!(await db.prepare('SELECT 1 AS x FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(u.id).first()), 409, 'They are already watching with someone else.');
+      await acceptLink(db, u.id, me.id); return { ok: true };
+    }
+    if (path === '/together/leave') { // also cancels invites in either direction; shared shows stay saved if you link again
+      await db.prepare('DELETE FROM together_links WHERE a = ?1 OR b = ?1').bind(me.id).run(); return { ok: true };
+    }
+    if (path === '/together/sync') {
+      await limit(db, 'ts:' + me.id, 900, 900000, 'Syncing too often. Try again in a few minutes.');
+      need(link, 403, 'You are not linked with anyone yet.');
+      const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [], since = Math.max(0, Math.floor(+body.since) || 0), stamp = Date.now(), writes = [];
+      for (const it of items) {
+        const id = String(it?.id ?? ''); if (!/^[\w-]{1,40}$/.test(id)) continue;
+        const u = Math.min(stamp + DAY, Math.max(0, Math.floor(+it.u) || 0)), del = it.del ? 1 : 0;
+        const ex = await db.prepare('SELECT u, del, data FROM together_items WHERE pair = ? AND id = ?').bind(pair, id).first();
+        if (del) { if (ex && ex.u >= u) continue; writes.push(db.prepare('INSERT INTO together_items (pair, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, 1, \'\') ON CONFLICT(pair, id) DO UPDATE SET u = excluded.u, s = excluded.s, del = 1, data = \'\'').bind(pair, id, u, stamp)); continue; }
+        if (ex && ex.del && ex.u >= u) continue;
+        const old = ex && !ex.del ? JSON.parse(ex.data) : null, r = { ...(old?.r || {}) };
+        if (it.data && it.data.mine !== undefined) r[me.id] = rate5(it.data.mine);
+        const newer = !ex || u > ex.u, data = newer ? { ...cleanTogether(it.data), r, by: old?.by || me.id } : { ...old, r };
+        writes.push(db.prepare('INSERT INTO together_items (pair, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, 0, ?5) ON CONFLICT(pair, id) DO UPDATE SET u = ?3, s = ?4, del = 0, data = ?5').bind(pair, id, newer ? u : ex.u, stamp, JSON.stringify(data)));
+      }
+      if (writes.length) {
+        const c = await db.prepare('SELECT COUNT(*) AS n FROM together_items WHERE pair = ? AND del = 0').bind(pair).first();
+        need(c.n < 600, 413, 'Your shared list is full.');
+        await db.batch(writes);
+      }
+      let rows = (await db.prepare('SELECT id, u, s, del, data FROM together_items WHERE pair = ? AND s > ? ORDER BY s, id LIMIT 201').bind(pair, since).all()).results, more = false;
+      if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
+      return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, partner: await nameOf(otherId), items: rows.map(r => {
+        if (r.del) return { id: r.id, u: r.u, del: 1, data: null };
+        const { r: rt = {}, by, ...d } = JSON.parse(r.data); return { id: r.id, u: r.u, del: 0, data: { ...d, mine: rt[me.id] || 0, theirs: rt[otherId] || 0, mineBy: by === me.id } };
+      }) };
+    }
   }
   if (path === '/anime/recommend') {
     await limit(db, `ar:${me.id}`, +(env.ANIME_REC_PER_DAY || 30), DAY, "You've reached today's recommendation limit. Try again tomorrow.");

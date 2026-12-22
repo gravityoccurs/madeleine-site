@@ -70,6 +70,7 @@ function finish(x){const b0=x.seen;if(setStatus(x,"completed")){logEps(x,x.seen-
 
 // ---------- render ----------
 function render(skip){
+ if(mode==="tog"){if(skip!==1)save();return}
  if(mode==="stats"){renderStats();if(skip!==1)save();return}
  const {eps,h}=fmtHours(),rated=list.filter(x=>x.rating>0),avg=rated.length?(rated.reduce((a,x)=>a+x.rating,0)/rated.length).toFixed(1):"–";
  const rb=$("#stats");
@@ -146,8 +147,8 @@ function renderStats(){
  '<section class="panel"><h2>Streak</h2><div class="streak"><div><b>'+si.cur+'</b><span>day streak</span></div><div><b>'+si.best+'</b><span>best</span></div><div><b>'+si.days+'</b><span>days logged</span></div></div><div class="sdots">'+dots.join("")+'</div><p class="nodata" style="margin-top:10px;font-size:13px">Days count when you tap +1 or log episodes. Counting starts from your first log after this update.</p></section>'+
  '<section class="panel wide"><h2>Badges · '+got+' of '+BD.length+'</h2><div class="badges">'+BD.map(b=>{const ok=b[2]>=b[3];return '<div class="badge'+(ok?" got":"")+'"><div class="bic">'+(ok?"✓":Math.round(Math.min(1,b[2]/b[3])*100)+"%")+'</div><div><b>'+b[0]+'</b><small>'+(ok?b[1]:b[1]+" · "+Math.min(b[2],b[3])+"/"+b[3])+'</small></div></div>'}).join("")+'</div></section>'+
  '<section class="panel wide"><h2>Highlights</h2><div class="hl">'+hl("Top rated",best,best?best.rating+" ★":"")+hl("Most episodes watched",long,long?long.seen+" episodes":"")+(rew&&rew.rewatch?hl("Most rewatched",rew,"×"+(rew.rewatch+1)):"")+'<div><small>Total time</small><b style="cursor:default">'+h+' hours</b><small>'+eps+' episodes at about 24 minutes</small></div></div></section></div>'}
-function setMode(m){mode=m;$("#libview").hidden=m!=="lib";$("#statview").hidden=m!=="stats";$("#mLib").classList.toggle("on",m==="lib");$("#mStats").classList.toggle("on",m==="stats");lastKey="";render(1);if(m==="lib")requestAnimationFrame(moveInd)}
-$("#mLib").onclick=()=>setMode("lib");$("#mStats").onclick=()=>setMode("stats");
+function setMode(m){mode=m;$("#libview").hidden=m!=="lib";$("#statview").hidden=m!=="stats";$("#togview").hidden=m!=="tog";$("#mLib").classList.toggle("on",m==="lib");$("#mStats").classList.toggle("on",m==="stats");$("#mTog").classList.toggle("on",m==="tog");lastKey="";if(m==="tog")togOpen();else render(1);if(m==="lib")requestAnimationFrame(moveInd)}
+$("#mLib").onclick=()=>setMode("lib");$("#mStats").onclick=()=>setMode("stats");$("#mTog").onclick=()=>setMode("tog");
 
 // ---------- interactions ----------
 const byId=id=>list.find(z=>String(z.id)===String(id));
@@ -198,6 +199,7 @@ addEventListener("keydown",e=>{
  else if(e.key==="n"){e.preventDefault();openDlg()}
  else if(e.key==="g"){prefs.v=prefs.v==="poster"?"list":prefs.v==="list"?"compact":"poster";saveP();applyLook();render(1)}
  else if(e.key==="s"){setMode(mode==="lib"?"stats":"lib")}
+ else if(e.key==="t")setMode(mode==="tog"?"lib":"tog")
  else if(e.key==="r")$("#recb").click()
  else if(e.key==="y")openYear()
  else if(e.key==="?")$("#hdlg").showModal()});
@@ -387,6 +389,97 @@ $("#lf").addEventListener("submit",e=>{e.preventDefault();const user=$("#lUser")
 $("#lface").onclick=e=>busyDo(e.currentTarget,async()=>{
  const o=await call("/passkey/start",{for:"login"},false),c=await navigator.credentials.get({publicKey:{challenge:unb64(o.challenge),rpId:location.hostname,userVerification:"required",timeout:90000}});
  signedIn(await call("/passkey/login",{id:c.id,clientData:b64(c.response.clientDataJSON),authData:b64(c.response.authenticatorData),sig:b64(c.response.signature)},false))});
+// ---------- watch together: one shared list with another account (Madeleine) ----------
+let tog=Object.assign({partner:null,incoming:[],outgoing:[],items:[],since:0,owner:"",loaded:false,err:""},rd("anime-tog",{})),togDirty=new Map(),togPickA=null,togShell="",togBusy=false,togTimer=0,togTab=null;
+tog.loaded=false;tog.err="";
+const togSave=()=>wr("anime-tog",{partner:tog.partner,incoming:tog.incoming,outgoing:tog.outgoing,items:tog.items,since:tog.since,owner:tog.owner});
+const TS={plan:"Plan",watching:"Watching",done:"Done"};
+function togApply(items){for(const it of items){const i=tog.items.findIndex(z=>z.id===it.id);
+ if(it.del){if(i>=0)tog.items.splice(i,1);continue}
+ const x={...it.data,id:it.id,u:it.u};if(i>=0)tog.items[i]=x;else tog.items.push(x)}}
+async function togPull(items){let r=await call("/together/sync",{since:tog.since,items:items||[]});togApply(r.items);tog.partner=r.partner||tog.partner;const now=r.now;
+ while(r.more){r=await call("/together/sync",{since:r.cursor,items:[]});togApply(r.items)}
+ tog.since=Math.max(tog.since||0,now-60000)}
+async function togRefresh(){if(togBusy||!API||!session)return;togBusy=true;
+ try{const who=normT(session.user);if(tog.owner!==who){tog={partner:null,incoming:[],outgoing:[],items:[],since:0,owner:who,loaded:false,err:""};togDirty.clear()}
+  const st=await call("/together/status",{});tog.partner=st.partner;tog.incoming=st.incoming||[];tog.outgoing=st.outgoing||[];
+  if(!st.partner){tog.items=[];tog.since=0}else{
+   const send=[...togDirty.values()].slice(0,20);await togPull(send.map(x=>({id:x.id,u:x.u,data:x})));send.forEach(x=>{if(togDirty.get(x.id)===x)togDirty.delete(x.id)})}
+  tog.loaded=true;tog.err="";togSave()
+ }catch(e){tog.err=e.offline?"Can’t connect right now.":(e.status===404?"Watch together needs the newest server file. Paste worker.js into Cloudflare to switch it on.":e.message)}
+ finally{togBusy=false;if(mode==="tog")renderTog()}}
+function togOpen(){clearInterval(togTimer);renderTog();togRefresh();togTimer=setInterval(()=>{if(mode!=="tog"||document.hidden){if(mode!=="tog")clearInterval(togTimer);return}togRefresh()},20000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mode==="tog")togRefresh()});
+async function togPush(x){x.u=Date.now();togDirty.set(x.id,x);togSave();
+ try{await togPull([{id:x.id,u:x.u,data:x}]);if(togDirty.get(x.id)===x)togDirty.delete(x.id);togSave()}catch(e){toast(e.offline?"Offline. Will retry in a moment.":e.message)}
+ if(mode==="tog")drawTogList()}
+async function togRemove(x){const i=tog.items.findIndex(z=>z.id===x.id);if(i>=0)tog.items.splice(i,1);drawTogList();
+ try{await togPull([{id:x.id,u:Date.now(),del:1}])}catch(e){toast(e.message)}}
+function renderTog(){const v=$("#togview");
+ if(!API||!session){togShell="";v.innerHTML='<div class="empty"><b>Watch together</b>Sign in to share a watch list with Madeleine, or anyone with an account.<br><br><button class="btn pri" id="tsign" type="button">Sign in</button></div>';return}
+ if(!tog.loaded){togShell="";v.innerHTML='<div class="empty"><b>'+(tog.err?"Couldn’t load":"Loading…")+'</b>'+esc(tog.err||"")+(tog.err?'<br><br><button class="btn" id="tretry" type="button">Try again</button>':"")+'</div>';return}
+ const key=[tog.partner,tog.incoming.join(","),tog.outgoing.join(",")].join("|");
+ if(key!==togShell){togShell=key;
+  if(!tog.partner){v.innerHTML='<section class="panel tpanel"><h2>Watch together</h2><p class="soft">Link up with one other person and you will share a list of shows to watch, with each of you keeping your own rating.</p>'+
+   (tog.incoming.length?'<h3 class="sec">Invites for you</h3>'+tog.incoming.map(n=>'<div class="trow"><b>'+esc(n)+'</b><button class="btn pri" data-tacc="'+esc(n)+'" type="button">Accept</button><button class="btn" data-tleave type="button">Decline</button></div>').join(""):"")+
+   (tog.outgoing.length?'<h3 class="sec">Waiting</h3>'+tog.outgoing.map(n=>'<div class="trow"><span>Waiting for <b>'+esc(n)+'</b> to accept</span><button class="btn" data-tleave type="button">Cancel</button></div>').join(""):"")+
+   '<h3 class="sec">Invite someone</h3><form id="tinv" class="trow"><input id="tuser" placeholder="Their username" autocomplete="off" autocapitalize="none" required maxlength="30"><button class="btn pri" type="submit">Send invite</button></form><p class="err" id="tmsg" role="status"></p></section>'}
+  else{v.innerHTML='<section class="tpanel"><div class="thead"><h2>You and '+esc(tog.partner)+'</h2><button class="btn" data-tleave id="tleave" type="button">Unlink</button></div>'+
+   '<div class="tadd panel"><div style="position:relative;flex:1 1 260px"><input id="tTitle" placeholder="Add a show to watch together" autocomplete="off" maxlength="120" aria-label="Add a show"><div class="sug" id="tsug" hidden></div></div><button class="btn pri" id="tadd" type="button">Add</button>'+
+   '<select id="tpick" aria-label="Add from my list"></select></div><div class="seg" id="ttabs" role="group" aria-label="Status"></div><div id="tlist" class="tlist"></div></section>'}}
+ if(tog.partner)drawTogList()}
+function drawTogList(){const l=$("#tlist");if(!l)return;
+ const cnt=k=>tog.items.filter(x=>x.status===k).length;
+ if(!togTab||!TS[togTab])togTab=cnt("watching")?"watching":"plan";
+ $("#ttabs").innerHTML=Object.keys(TS).map(k=>'<button type="button" data-ttab="'+k+'" aria-pressed="'+(togTab===k)+'">'+TS[k]+' '+cnt(k)+'</button>').join("");
+ const have=new Set(tog.items.map(x=>normT(x.title))),opts=list.filter(x=>!have.has(normT(x.title))).sort((a,b)=>a.title.localeCompare(b.title));
+ const pk=$("#tpick");if(pk){const keep=pk.value;pk.innerHTML='<option value="">Add from my list…</option>'+opts.map(x=>'<option value="'+x.id+'">'+esc(x.title)+'</option>').join("");pk.value=keep}
+ const v=tog.items.filter(x=>x.status===togTab).sort((a,b)=>(b.u||0)-(a.u||0)),p=esc(tog.partner||"them");
+ l.innerHTML=v.length?v.map((x,i)=>{const both=x.mine&&x.theirs,d=Math.abs(x.mine-x.theirs);
+  return '<article class="titem" data-tid="'+esc(x.id)+'" style="--h:'+hue(x.title)+';animation-delay:'+Math.min(i,10)*40+'ms"><div class="tp"><div class="art"><b>'+esc([...x.title][0].toUpperCase())+'</b></div>'+(x.cover?'<img src="'+esc(x.cover)+'" alt="" loading="lazy" onerror="this.remove()">':"")+'</div>'+
+  '<div class="tb"><h3>'+esc(x.title)+'</h3><small>'+esc([x.year,x.kind,(x.genres||[]).slice(0,2).join(", "),x.mineBy?"added by you":"added by "+(tog.partner||"them")].filter(Boolean).join(" · "))+'</small>'+
+  '<div class="segs tseg">'+Object.keys(TS).map(k=>'<button type="button" data-tst="'+k+'" style="--c:'+(k==="done"?ST.completed[1]:k==="watching"?ST.watching[1]:ST.plan[1])+'" aria-pressed="'+(x.status===k)+'">'+TS[k]+'</button>').join("")+'</div>'+
+  (x.status==="watching"?'<div class="stepper tstep"><button type="button" data-tep="-1" aria-label="One fewer">−</button><span>Ep '+x.seen+(x.total?' of '+x.total:"")+'</span><button type="button" data-tep="1" aria-label="One more">+</button></div>':"")+
+  '<div class="trates"><div><small>You</small>'+starsHTML(x.mine,true,x.id)+'</div><div><small>'+p+'</small>'+starsHTML(x.theirs,false)+'</div></div>'+
+  (both?'<p class="tmatch">'+(d===0?"You rated it the same":d<=.5?"Almost the same":d>=2?"Split decision":"A little apart")+'</p>':"")+
+  '<div class="acts"><button class="btn" data-tcopy type="button">Copy to my list</button><span style="flex:1"></span><button class="btn danger" data-trm type="button">Remove</button></div></div></article>'}).join(""):'<div class="empty"><b>Nothing here yet</b>'+(togTab==="plan"?"Add a show above and pick it together.":"Move a show to this tab as you go.")+'</div>'}
+const togFind=id=>tog.items.find(z=>z.id===id);
+$("#togview").addEventListener("click",async e=>{
+ if(e.target.closest("#tsign")){$("#lErr").textContent="";$("#lface").hidden=!hasFace();$("#ldlg").showModal();return}
+ if(e.target.closest("#tretry")){tog.err="";renderTog();togRefresh();return}
+ const acc=e.target.closest("[data-tacc]");if(acc){try{await call("/together/accept",{user:acc.dataset.tacc});toast("Linked! Add something to watch.")}catch(x){toast(x.message)}togRefresh();return}
+ const lv=e.target.closest("[data-tleave]");if(lv){if(lv.id==="tleave"&&!lv.dataset.sure){lv.dataset.sure=1;lv.textContent="Really unlink?";setTimeout(()=>{if(lv.isConnected){lv.dataset.sure="";lv.textContent="Unlink"}},4000);return}
+  try{await call("/together/leave",{});tog.items=[];tog.partner=null;tog.since=0}catch(x){toast(x.message)}togRefresh();return}
+ const tb=e.target.closest("[data-ttab]");if(tb){togTab=tb.dataset.ttab;drawTogList();return}
+ if(e.target.closest("#tadd")){togAddTyped();return}
+ const sg=e.target.closest("[data-ti]");if(sg){return}
+ const card=e.target.closest("[data-tid]");if(!card)return;const x=togFind(card.dataset.tid);if(!x)return;
+ const st=e.target.closest("[data-tst]");if(st){const s=st.dataset.tst;if(x.status!==s){x.status=s;if(s==="done"&&x.total)x.seen=x.total;if(s==="done"){confetti(60);buzz(15)}if(s==="plan")x.seen=0;if(s==="watching"&&!x.seen)x.seen=0;togTab=s;drawTogList();togPush(x)}return}
+ const ep=e.target.closest("[data-tep]");if(ep){let v=Math.max(0,x.seen+ +ep.dataset.tep);if(x.total&&v>=x.total){v=x.total;x.status="done";confetti(60);togTab="done"}x.seen=v;buzz();drawTogList();togPush(x);return}
+ const stars=e.target.closest(".stars[data-id]");if(stars){const r=rateFromEvent(e);if(r!==null){x.mine=x.mine===r?0:r;drawTogList();togPush(x)}return}
+ if(e.target.closest("[data-tcopy]")){if(list.some(z=>normT(z.title)===normT(x.title))){toast("That’s already in your list");return}
+  list.push({id:Date.now(),title:x.title,status:x.status==="done"?"completed":x.status,year:x.year||"",seen:x.seen||0,total:x.total||0,seasons:1,genres:x.genres||[],rating:x.mine||0,notes:"",fav:false,added:Date.now(),cover:x.cover||"",kind:x.kind||"",watch:[],lists:["Watch together"],started:x.status!=="plan"?today():"",finished:x.status==="done"?today():"",rewatch:0});
+  save();drawTogList();toast("Copied to your list");return}
+ if(e.target.closest("[data-trm]")){const b=e.target.closest("[data-trm]");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Really remove?";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="Remove"}},4000);return}togRemove(x)}});
+$("#togview").addEventListener("submit",async e=>{if(e.target.id!=="tinv")return;e.preventDefault();const m=$("#tmsg");m.textContent="";
+ try{const r=await call("/together/invite",{user:$("#tuser").value.trim()});if(r.linked)toast("Linked!");else{m.style.color="var(--mute)";m.textContent="Invite sent, if that username exists. They will see it under Together."}togShell="";togRefresh()}catch(x){m.style.color="";m.textContent=x.message}});
+$("#togview").addEventListener("change",async e=>{if(e.target.id!=="tpick"||!e.target.value)return;const x=byId(e.target.value);e.target.value="";if(!x)return;
+ togAdd({title:x.title,year:x.year,total:x.total,kind:x.kind,genres:x.genres,cover:/^https:\/\//.test(x.cover||"")?x.cover:"",status:"plan",seen:0})});
+function togAdd(d){if(tog.items.some(z=>normT(z.title)===normT(d.title))){toast("That’s already on your shared list");return}
+ const x={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),mine:0,theirs:0,mineBy:true,notes:"",seen:0,...d};tog.items.push(x);togTab="plan";drawTogList();togPush(x);toast("Added "+x.title);return x}
+async function togAddTyped(){const t=$("#tTitle").value.trim();if(!t)return;const a=togPickA&&normT(togPickA.title)===normT(t)?togPickA:null;togPickA=null;$("#tTitle").value="";$("#tsug").hidden=true;
+ const x=togAdd(a?{title:a.title,year:a.year,total:a.eps||0,kind:a.kind,genres:a.genres||[],cover:/^https:\/\/.{1,480}$/.test(a.poster||"")?a.poster:"",status:"plan",seen:0}:{title:t,status:"plan",year:"",total:0,kind:"",genres:[],cover:""});
+ if(x&&a&&a.id)try{const c=await aniChain(a.id);x.total=c.eps||x.total;drawTogList();togPush(x)}catch(_){}}
+let tsT,tsSeq=0,tsFound=[];
+$("#togview").addEventListener("input",e=>{if(e.target.id!=="tTitle")return;clearTimeout(tsT);const q=e.target.value.trim(),sg=$("#tsug");
+ if(q.length<3){tsSeq++;sg.hidden=true;return}
+ tsT=setTimeout(async()=>{const my=++tsSeq;let res=null;try{res=await searchAniList(q)}catch(_){try{res=await searchJikan(q)}catch(__){}}
+  if(my!==tsSeq)return;tsFound=res||[];if(!tsFound.length){sg.hidden=true;return}
+  sg.innerHTML=tsFound.map((a,i)=>'<button type="button" data-ts="'+i+'">'+(a.poster?'<img src="'+esc(a.poster)+'" alt="">':"")+'<span>'+esc(a.title)+'<small>'+esc([a.type,a.year,a.eps?a.eps+" eps":""].filter(Boolean).join(" • "))+'</small></span></button>').join("");sg.hidden=false},400)});
+$("#togview").addEventListener("mousedown",e=>{const b=e.target.closest("[data-ts]");if(!b)return;e.preventDefault();togPickA=tsFound[+b.dataset.ts];$("#tTitle").value=togPickA.title;$("#tsug").hidden=true;tsSeq++});
+$("#togview").addEventListener("keydown",e=>{if(e.target.id==="tTitle"&&e.key==="Enter"){e.preventDefault();togAddTyped()}});
+$("#togview").addEventListener("focusout",e=>{if(e.target.id==="tTitle")setTimeout(()=>{const s=$("#tsug");if(s)s.hidden=true},150)});
+
 // ---------- what to watch next (Claude) ----------
 const rdlg=$("#rdlg");
 function recCards(){$("#rout").innerHTML=recs.map((r,i)=>{const a=r.a||{};return '<div class="rec" data-i="'+i+'" style="--h:'+hue(r.title)+';animation-delay:'+i*70+'ms"><div class="rp"><div class="art"><b>'+esc([...r.title][0].toUpperCase())+'</b></div>'+(a.poster?'<img src="'+esc(a.poster)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</div>'+

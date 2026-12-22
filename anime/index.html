@@ -31,6 +31,7 @@
  <nav class="modes" aria-label="View">
   <button class="mode on" id="mLib" type="button">Library</button>
   <button class="mode" id="mStats" type="button">Stats</button>
+  <button class="mode" id="mTog" type="button">Together</button>
  </nav>
  <div class="hactions">
   <button class="btn pri big" id="add" type="button">+ Add anime</button>
@@ -83,6 +84,7 @@
 </main>
 
 <main id="statview" hidden></main>
+<main id="togview" hidden></main>
 
 <div class="foot">
  <button class="btn" id="exp" type="button">Export backup</button>
@@ -173,7 +175,7 @@
 
 <dialog id="hdlg"><div class="help">
  <h2>Shortcuts</h2>
- <dl><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>n</kbd></dt><dd>Add anime</dd><dt><kbd>g</kbd></dt><dd>Change layout</dd><dt><kbd>s</kbd></dt><dd>Library or stats</dd><dt><kbd>r</kbd></dt><dd>What to watch next</dd><dt><kbd>y</kbd></dt><dd>Year in review</dd><dt><kbd>?</kbd></dt><dd>This list</dd><dt><kbd>Esc</kbd></dt><dd>Close anything</dd></dl>
+ <dl><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>n</kbd></dt><dd>Add anime</dd><dt><kbd>g</kbd></dt><dd>Change layout</dd><dt><kbd>s</kbd></dt><dd>Library or stats</dd><dt><kbd>t</kbd></dt><dd>Watch together</dd><dt><kbd>r</kbd></dt><dd>What to watch next</dd><dt><kbd>y</kbd></dt><dd>Year in review</dd><dt><kbd>?</kbd></dt><dd>This list</dd><dt><kbd>Esc</kbd></dt><dd>Close anything</dd></dl>
  <p class="soft">Tip: type a title in search, and if nothing matches, press Enter to add it.</p>
  <div class="acts"><span style="flex:1"></span><button class="btn pri" id="hclose" type="button">Got it</button></div>
 </div></dialog>
