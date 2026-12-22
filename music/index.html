@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playlist Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Playlists">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>Playlist <span>Builder</span></h1>
+ <div class="acct" id="acct"></div>
+</header>
+
+<section class="ask" aria-label="Describe your playlist">
+ <label for="vibe">What’s the vibe?</label>
+ <textarea id="vibe" rows="2" maxlength="600" placeholder="e.g. Late night drive, neon city, a little melancholy but still moving"></textarea>
+ <div class="ideas" id="ideas"></div>
+ <details id="seedbox"><summary>Songs you already love (optional)</summary>
+  <textarea id="seeds" rows="3" placeholder="One per line, like: Nightcall - Kavinsky"></textarea>
+ </details>
+ <div class="go">
+  <label class="inl">Songs <select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option></select></label>
+  <button class="btn pri" id="find">Find songs</button>
+ </div>
+ <p class="msg" id="msg" role="status"></p>
+</section>
+
+<div class="tabs2" id="tabs2" role="tablist"><button role="tab" data-v="sug" aria-selected="true">Suggestions</button><button role="tab" data-v="pl" aria-selected="false">Playlist <em id="plc">0</em></button></div>
+
+<div class="cols" id="cols" data-v="sug">
+ <section class="col" id="sugcol" aria-label="Suggestions">
+  <div class="list" id="sug"></div>
+  <button class="btn more" id="more" hidden>More like my picks</button>
+ </section>
+ <aside class="col pl" id="plcol" aria-label="Your playlist">
+  <input class="plname" id="plname" maxlength="60" aria-label="Playlist name" placeholder="Name your playlist">
+  <div class="list" id="pl"></div>
+  <p class="stat" id="stat"></p>
+  <div class="plact">
+   <button class="btn" id="copy">Copy list</button>
+   <button class="btn" id="csv">Download CSV</button>
+   <button class="btn" id="save">Save playlist</button>
+  </div>
+  <div class="saved"><label class="inl">My playlists <select id="saved"></select></label><button class="btn" id="open">Open</button><button class="btn" id="newpl">New</button><button class="btn danger" id="delpl">Delete</button></div>
+ </aside>
+</div>
+</div>
+
+<dialog id="ldlg"><form id="lf" method="dialog">
+ <h2 style="font-size:24px">Sign in</h2>
+ <p style="margin:0;color:var(--mute);font-size:14px">Use the same username and password as Madeleine’s Angels. Suggestions need an account so nobody else can use your Claude key.</p>
+ <label>Username<input id="lUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="2" maxlength="30"></label>
+ <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
+ <p class="err" id="lErr" role="alert"></p>
+ <div class="acts"><button type="button" class="btn" id="lcancel">Cancel</button><button class="btn pri" id="lgo">Sign in</button></div>
+ <button type="button" class="btn" id="lface" hidden>Sign in with Face ID</button>
+</form></dialog>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tact">Undo</button></div>
+<script src="../sonny/config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

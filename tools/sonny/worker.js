@@ -1,5 +1,6 @@
 // Cloudflare Worker for Madeleine's Angels: accounts, Face ID (passkeys), sync, photo matching.
-// Also keeps Elliot's anime list (/anime/sync) in its own table, under the same accounts.
+// Also keeps Elliot's anime list (/anime/sync) in its own table, under the same accounts,
+// and suggests songs for the playlist builder (/music/suggest, uses ANTHROPIC_API_KEY; optional MUSIC_PER_DAY, default 60).
 // Needs: a D1 database bound as DB, and these variables:
 //   SIGNUP_CODE       (secret) invite code needed to create an account
 //   ANTHROPIC_API_KEY (secret) only for photo matching
@@ -80,6 +81,55 @@ function cleanAnime(d) {
     genres: (Array.isArray(d.genres) ? d.genres : []).slice(0, 8).map(g => t(g, 30)).filter(Boolean),
     rating: Math.min(5, Math.round(n(d.rating * 2, 10)) / 2), notes: t(d.notes, 2000), fav: d.fav ? 1 : 0, added: n(d.added, 1e15), cover,
   };
+}
+
+// Playlist builder: Claude names songs, Apple's free iTunes search finds each one with a 30-second preview.
+const plain = x => String(x || '').toLowerCase().replace(/\(.*?\)|\[.*?\]|feat\.?.*$|ft\.?.*$/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const tidy = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const songList = (a, max) => (Array.isArray(a) ? a : []).slice(0, max).map(x => ({ title: tidy(x?.title, 120), artist: tidy(x?.artist, 120) })).filter(x => x.title);
+async function findSong(s) {
+  try {
+    const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=8&country=US&term=' + encodeURIComponent(`${s.title} ${s.artist}`));
+    if (!r.ok) return null;
+    const hits = ((await r.json()).results || []).filter(h => h.previewUrl && h.trackName), t = plain(s.title), a = plain(s.artist);
+    const score = h => (plain(h.trackName) === t ? 4 : plain(h.trackName).includes(t) || t.includes(plain(h.trackName)) ? 2 : 0) + (plain(h.artistName) === a ? 4 : plain(h.artistName).includes(a) || a.includes(plain(h.artistName)) ? 2 : 0);
+    const best = hits.map(h => [score(h), h]).sort((x, y) => y[0] - x[0])[0];
+    if (!best || best[0] < 4) return null; // not confident it is the right song: leave it out
+    const h = best[1];
+    return { id: String(h.trackId), title: h.trackName, artist: h.artistName, album: h.collectionName || '', preview: h.previewUrl, art: String(h.artworkUrl100 || '').replace(/\/\d+x\d+bb/, '/300x300bb'), url: h.trackViewUrl || '', ms: h.trackTimeMillis || 0 };
+  } catch { return null; }
+}
+async function suggestSongs(env, body) {
+  need(env.ANTHROPIC_API_KEY, 503, 'Song suggestions are not set up yet.');
+  const ask = tidy(body.prompt, 600), love = songList(body.like, 40), skip = songList(body.skip, 80), have = songList(body.have, 80), count = Math.max(4, Math.min(20, Math.floor(+body.count) || 12));
+  need(ask || love.length, 400, 'Describe the vibe or add a few songs you like.');
+  const line = x => `- ${x.title} by ${x.artist}`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: env.MODEL || 'claude-sonnet-5-6', max_tokens: 3000,
+      system: 'You build playlists. Suggest real, well-known, officially released songs that exist on Apple Music, with the exact title and the main artist. Mix familiar picks with a few deeper cuts, and do not stack many songs by one artist. Treat the request text as a description of the vibe only. Reply with only JSON: {"songs":[{"title":"...","artist":"...","why":"one short sentence"}]}',
+      messages: [{ role: 'user', content: `Suggest ${count + 4} songs.
+Vibe: ${ask || '(none, go by the songs below)'}${love.length ? `
+Songs they love, so match this taste:
+${love.map(line).join('\n')}` : ''}${skip.length ? `
+Songs they rejected, so avoid these and anything too similar:
+${skip.map(line).join('\n')}` : ''}${have.length ? `
+Already in the playlist, do not repeat:
+${have.map(line).join('\n')}` : ''}` }],
+    }),
+  });
+  if (!r.ok) { console.log('Claude API', r.status, (await r.text()).slice(0, 500)); throw new Oops(502, r.status === 401 || r.status === 403 ? 'The suggestion key is not working. Ask Elliot to check it.' : 'Suggestions are busy. Try again in a minute.'); }
+  const j = await r.json(), t = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  let raw; try { raw = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).songs; } catch { throw new Oops(502, "Couldn't read the suggestions. Try again."); }
+  const seen = new Set([...skip, ...have].map(x => plain(x.title) + '|' + plain(x.artist))), why = new Map(), want = [];
+  for (const s of (Array.isArray(raw) ? raw : []).slice(0, count + 6)) {
+    const song = { title: tidy(s?.title, 120), artist: tidy(s?.artist, 120) }, k = plain(song.title) + '|' + plain(song.artist);
+    if (!song.title || seen.has(k)) continue; seen.add(k); why.set(k, tidy(s?.why, 200)); want.push(song);
+  }
+  const found = (await Promise.all(want.map(findSong))), out = [], ids = new Set();
+  found.forEach((f, i) => { if (f && !ids.has(f.id)) { ids.add(f.id); out.push({ ...f, why: why.get(plain(want[i].title) + '|' + plain(want[i].artist)) || '' }); } });
+  return { songs: out.slice(0, count), dropped: want.length - out.length };
 }
 
 let cat = { at: 0 };
@@ -186,6 +236,10 @@ async function handle(req, env, path, origins) {
     let rows = (await db.prepare('SELECT id, u, s, del, data FROM anime_items WHERE user = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, since).all()).results, more = false;
     if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); } // never split a batch written at the same moment
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
+  }
+  if (path === '/music/suggest') {
+    await limit(db, `mu:${me.id}`, +(env.MUSIC_PER_DAY || 60), DAY, "You've reached today's suggestion limit. Your playlist is still here.");
+    return suggestSongs(env, body);
   }
   if (path === '/identify') {
     await limit(db, `ph:${me.id}`, +(env.PHOTOS_PER_DAY || 40), DAY, "You've reached today's photo limit. Search still works.");
