@@ -73,7 +73,7 @@ function parseColor(s){
  return null;
 }
 Tools.add({id:"color",cat:"everyday",name:"Color picker",desc:"Pick a color, get HEX, RGB, and HSL, check contrast, and see shades.",icon:"drop",color:"#ff4d5e",kw:"hex rgb hsl palette contrast accessibility eyedropper shades css",
-render(root){
+render(root,ctx){
  let rgb=[76,155,255];
  const pick=h("input",{type:"color",value:"#4c9bff",oninput:()=>set(hex2rgb(pick.value)),style:{width:"64px",height:"52px"}});
  const txt=h("input",{type:"text",value:"#4c9bff",placeholder:"#4c9bff, rgb(…), or hsl(…)",oninput:()=>{const c=parseColor(txt.value);if(c){rgb=c;draw(true)}},style:{flex:"1 1 200px"}});
@@ -89,7 +89,34 @@ render(root){
   con.replaceChildren(...[["On white",cw,"#fff"],["On black",cb,"#000"]].map(([l,r,bg])=>h("div",{class:"stat",style:{flex:"1 1 150px"}},h("b",{style:{color:hx,background:bg,borderRadius:"8px",padding:"2px 8px",width:"fit-content"}},"Aa  "+r.toFixed(2)),h("span",{},l+" · "+g(r)))));
   shades.replaceChildren(...[95,85,75,65,55,45,35,25,15].map(L=>{const c=rgb2hex(...hsl2rgb(hh,s,L));return h("button",{type:"button",title:c,"aria-label":c,style:{flex:"1 1 40px",height:"48px",border:"1px solid var(--line)",borderRadius:"12px",background:c,cursor:"pointer"},onclick:()=>{set(hex2rgb(c))}})}));
  }
- root.append(T.panel("",h("div",{class:"rowf"},pick,txt,eye),h("div",{style:{marginTop:"12px"}},sw)),vals,T.panel("Contrast",con),T.panel("Shades (tap to use)",shades));
+ /* pick from an image */
+ const imgBox=h("div"),pal=h("div",{class:"rowf",style:{gap:"6px"}});
+ const dz=T.drop({accept:"image/*,.heic,.heif",multiple:false,small:true,title:"Pick a color from a photo",sub:"Choose or paste an image, then tap or drag on it.",onFiles:fs=>loadImg(fs[0])});
+ ctx.onPaste=fs=>loadImg(fs[0]);
+ async function loadImg(f){
+  try{
+   const im=await T.loadImage(f);const sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));
+   const cv=h("canvas",{width:Math.round(im.naturalWidth*sc),height:Math.round(im.naturalHeight*sc),style:{maxWidth:"100%",maxHeight:"55vh",borderRadius:"14px",cursor:"crosshair",touchAction:"none",display:"block"}});
+   const g=cv.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0,cv.width,cv.height);
+   const ring=h("div",{style:{position:"absolute",width:"26px",height:"26px",margin:"-13px 0 0 -13px",borderRadius:"50%",border:"3px solid #fff",boxShadow:"0 0 0 1.5px #000,0 4px 12px rgba(0,0,0,.5)",pointerEvents:"none",display:"none"}});
+   const wrap=h("div",{style:{position:"relative",display:"inline-block",maxWidth:"100%",lineHeight:0}},cv,ring);
+   const at=e=>{const r=cv.getBoundingClientRect();const x=Math.max(0,Math.min(cv.width-1,Math.floor((e.clientX-r.left)/r.width*cv.width))),y=Math.max(0,Math.min(cv.height-1,Math.floor((e.clientY-r.top)/r.height*cv.height)));
+    const d=g.getImageData(x,y,1,1).data;ring.style.display="block";ring.style.left=((e.clientX-r.left))+"px";ring.style.top=((e.clientY-r.top))+"px";ring.style.background=rgb2hex(d[0],d[1],d[2]);set([d[0],d[1],d[2]])};
+   cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);at(e)});
+   cv.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="touch")at(e)});
+   imgBox.replaceChildren(h("div",{style:{textAlign:"center",marginTop:"12px"}},wrap),h("p",{class:"note",style:{textAlign:"center",marginTop:"8px"}},"Tap or drag on the photo to pick a color."));
+   // dominant colors
+   const sm=document.createElement("canvas");const k=64/Math.max(cv.width,cv.height);sm.width=Math.max(1,Math.round(cv.width*k));sm.height=Math.max(1,Math.round(cv.height*k));
+   const sg=sm.getContext("2d",{willReadFrequently:true});sg.drawImage(cv,0,0,sm.width,sm.height);const px=sg.getImageData(0,0,sm.width,sm.height).data;
+   const bins=new Map();for(let i=0;i<px.length;i+=4){if(px[i+3]<200)continue;const key=(px[i]>>4)<<8|(px[i+1]>>4)<<4|(px[i+2]>>4);const b=bins.get(key)||{n:0,r:0,g:0,b:0};b.n++;b.r+=px[i];b.g+=px[i+1];b.b+=px[i+2];bins.set(key,b)}
+   const cols=[...bins.values()].sort((a,b)=>b.n-a.n).map(b=>[b.r/b.n,b.g/b.n,b.b/b.n]);const out=[];
+   for(const c of cols){if(out.every(o=>Math.hypot(o[0]-c[0],o[1]-c[1],o[2]-c[2])>48))out.push(c);if(out.length===8)break}
+   pal.replaceChildren(...out.map(c=>{const hx=rgb2hex(...c);return h("button",{type:"button",title:hx,"aria-label":"Use "+hx,style:{flex:"1 1 56px",height:"52px",border:"1px solid var(--line)",borderRadius:"14px",background:hx,cursor:"pointer"},onclick:()=>set(c)})}));
+   palP.hidden=!out.length;dz.classList.add("small");
+  }catch(e){toast(e.message)}
+ }
+ const palP=T.panel("Main colors in the photo (tap to use)",pal);palP.hidden=true;
+ root.append(T.panel("",h("div",{class:"rowf"},pick,txt,eye),h("div",{style:{marginTop:"12px"}},sw)),vals,dz,imgBox,palP,T.panel("Contrast",con),T.panel("Shades (tap to use)",shades));
  draw();
 }});
 
