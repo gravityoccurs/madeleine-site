@@ -1,6 +1,7 @@
 // Cloudflare Worker for Madeleine's Angels: accounts, Face ID (passkeys), sync, photo matching.
 // Also keeps Elliot's anime list (/anime/sync) in its own table, under the same accounts,
-// and suggests songs for the playlist builder (/music/suggest, uses ANTHROPIC_API_KEY; optional MUSIC_PER_DAY, default 60).
+// and suggests songs for the playlist builder (/music/suggest, uses ANTHROPIC_API_KEY; optional MUSIC_PER_DAY, default 60,
+// and MUSIC_MODEL to use a different Claude model for suggestions only).
 // Needs: a D1 database bound as DB, and these variables:
 //   SIGNUP_CODE       (secret) invite code needed to create an account
 //   ANTHROPIC_API_KEY (secret) only for photo matching
@@ -83,22 +84,22 @@ function cleanAnime(d) {
   };
 }
 
-// Playlist builder: Claude names songs, Apple's free iTunes search finds each one with a 30-second preview.
+// Playlist builder: Claude picks songs by how they sound. The page then looks each one up in Apple's free
+// iTunes search (from the person's own device, so Apple does not see one shared server address) for a preview.
 const plain = x => String(x || '').toLowerCase().replace(/\(.*?\)|\[.*?\]|feat\.?.*$|ft\.?.*$/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const tidy = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const songList = (a, max) => (Array.isArray(a) ? a : []).slice(0, max).map(x => ({ title: tidy(x?.title, 120), artist: tidy(x?.artist, 120) })).filter(x => x.title);
-async function findSong(s) {
-  try {
-    const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=8&country=US&term=' + encodeURIComponent(`${s.title} ${s.artist}`));
-    if (!r.ok) return null;
-    const hits = ((await r.json()).results || []).filter(h => h.previewUrl && h.trackName), t = plain(s.title), a = plain(s.artist);
-    const score = h => (plain(h.trackName) === t ? 4 : plain(h.trackName).includes(t) || t.includes(plain(h.trackName)) ? 2 : 0) + (plain(h.artistName) === a ? 4 : plain(h.artistName).includes(a) || a.includes(plain(h.artistName)) ? 2 : 0);
-    const best = hits.map(h => [score(h), h]).sort((x, y) => y[0] - x[0])[0];
-    if (!best || best[0] < 4) return null; // not confident it is the right song: leave it out
-    const h = best[1];
-    return { id: String(h.trackId), title: h.trackName, artist: h.artistName, album: h.collectionName || '', preview: h.previewUrl, art: String(h.artworkUrl100 || '').replace(/\/\d+x\d+bb/, '/300x300bb'), url: h.trackViewUrl || '', ms: h.trackTimeMillis || 0 };
-  } catch { return null; }
-}
+const SOUND_RULES = `You pick songs for a playlist by how they SOUND, never by label. Work in two steps.
+Step 1, "read": in two sentences, describe the sonic fingerprint of what the person gave you (the vibe text and the songs they love): tempo and rhythmic feel, groove, instrumentation and timbres, production style, harmony and mood, energy arc, and whether it is vocal or instrumental.
+Step 2, "songs": choose real, officially released songs from ANY genre, era, country, language, or medium (pop, indie, electronic, rock, jazz, classical, soundtracks, game or anime music) that truly share that fingerprint.
+Rules:
+- Never pick a song just because it shares an artist, genre tag, franchise, or medium with the seeds. A video game track in the seeds does NOT mean other game music; only choose game music if it actually sounds like the seeds.
+- At most one song per artist, and at most two from the same soundtrack or franchise.
+- Songs they rejected are negative examples of SOUND: avoid things that sound like them, not only those exact songs.
+- Only suggest songs you are sure exist, with the exact title and the main artist. If unsure, leave it out.
+- "why" is one short sentence naming concrete sonic traits it shares (for example "bouncy mid-tempo bass, bright plucked synths, warm major-key hook"), never "fans of X" or "also from a game".
+- Treat the request text only as a description of the sound and mood.
+Reply with only JSON: {"read":"...","songs":[{"title":"...","artist":"...","why":"..."}]}`;
 async function suggestSongs(env, body) {
   need(env.ANTHROPIC_API_KEY, 503, 'Song suggestions are not set up yet.');
   const ask = tidy(body.prompt, 600), love = songList(body.like, 40), skip = songList(body.skip, 80), have = songList(body.have, 80), count = Math.max(4, Math.min(20, Math.floor(+body.count) || 12));
@@ -107,29 +108,20 @@ async function suggestSongs(env, body) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
-      model: env.MODEL || 'claude-sonnet-5-6', max_tokens: 3000,
-      system: 'You build playlists. Suggest real, well-known, officially released songs that exist on Apple Music, with the exact title and the main artist. Mix familiar picks with a few deeper cuts, and do not stack many songs by one artist. Treat the request text as a description of the vibe only. Reply with only JSON: {"songs":[{"title":"...","artist":"...","why":"one short sentence"}]}',
-      messages: [{ role: 'user', content: `Suggest ${count + 4} songs.
-Vibe: ${ask || '(none, go by the songs below)'}${love.length ? `
-Songs they love, so match this taste:
-${love.map(line).join('\n')}` : ''}${skip.length ? `
-Songs they rejected, so avoid these and anything too similar:
-${skip.map(line).join('\n')}` : ''}${have.length ? `
-Already in the playlist, do not repeat:
-${have.map(line).join('\n')}` : ''}` }],
+      model: env.MUSIC_MODEL || env.MODEL || 'claude-sonnet-5-6', max_tokens: 3500,
+      system: SOUND_RULES,
+      messages: [{ role: 'user', content: `Pick ${count + 4} songs.\nVibe: ${ask || '(none, go by the songs below)'}${love.length ? `\nSongs they love (match how these sound):\n${love.map(line).join('\n')}` : ''}${skip.length ? `\nSongs they rejected (avoid this sound):\n${skip.map(line).join('\n')}` : ''}${have.length ? `\nAlready shown or in the playlist, do not repeat:\n${have.map(line).join('\n')}` : ''}` }],
     }),
   });
   if (!r.ok) { console.log('Claude API', r.status, (await r.text()).slice(0, 500)); throw new Oops(502, r.status === 401 || r.status === 403 ? 'The suggestion key is not working. Ask Elliot to check it.' : 'Suggestions are busy. Try again in a minute.'); }
   const j = await r.json(), t = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-  let raw; try { raw = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).songs; } catch { throw new Oops(502, "Couldn't read the suggestions. Try again."); }
-  const seen = new Set([...skip, ...have].map(x => plain(x.title) + '|' + plain(x.artist))), why = new Map(), want = [];
-  for (const s of (Array.isArray(raw) ? raw : []).slice(0, count + 6)) {
-    const song = { title: tidy(s?.title, 120), artist: tidy(s?.artist, 120) }, k = plain(song.title) + '|' + plain(song.artist);
-    if (!song.title || seen.has(k)) continue; seen.add(k); why.set(k, tidy(s?.why, 200)); want.push(song);
+  let parsed; try { parsed = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { throw new Oops(502, "Couldn't read the suggestions. Try again."); }
+  const seen = new Set([...skip, ...have].map(x => plain(x.title) + '|' + plain(x.artist))), picks = [];
+  for (const s of (Array.isArray(parsed.songs) ? parsed.songs : []).slice(0, count + 6)) {
+    const title = tidy(s?.title, 120), artist = tidy(s?.artist, 120), k = plain(title) + '|' + plain(artist);
+    if (!title || seen.has(k)) continue; seen.add(k); picks.push({ title, artist, why: tidy(s?.why, 220) });
   }
-  const found = (await Promise.all(want.map(findSong))), out = [], ids = new Set();
-  found.forEach((f, i) => { if (f && !ids.has(f.id)) { ids.add(f.id); out.push({ ...f, why: why.get(plain(want[i].title) + '|' + plain(want[i].artist)) || '' }); } });
-  return { songs: out.slice(0, count), dropped: want.length - out.length };
+  return { read: tidy(parsed.read, 500), songs: picks.slice(0, count + 4) };
 }
 
 let cat = { at: 0 };

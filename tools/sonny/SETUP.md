@@ -32,6 +32,7 @@ Until that is done, the anime log still works and signs in, but shows "Sync isn'
 
 ## Playlist builder (`/music/`)
 
-Signed-in users type a vibe; the Worker asks Claude for songs (same `ANTHROPIC_API_KEY` secret as photo matching, same `MODEL`) and looks each one up in Apple's free iTunes search to get a 30-second preview.
-Songs that cannot be matched to a playable preview with confidence are left out. Optional variable: `MUSIC_PER_DAY` (default 60 suggestion requests per person per day).
-Like the anime sync, this needs the updated `tools/sonny/worker.js` pasted into the Worker once.
+Signed-in users describe a vibe and/or list songs they love. The Worker asks Claude to pick songs by how they sound (tempo, groove, instruments, production, mood), not by artist, genre, or franchise, and returns the picks with a short reason and a one-line "how I'm hearing it".
+The page then looks each pick up in Apple's free iTunes search from the person's own device to get a 30-second preview. Picks that cannot be matched with confidence still show, marked "no preview".
+It uses the same `ANTHROPIC_API_KEY` secret as photo matching. Optional variables: `MUSIC_PER_DAY` (default 60 requests per person per day) and `MUSIC_MODEL` (a different Claude model just for suggestions, for example a stronger one for better taste matching; falls back to `MODEL`).
+Like the anime sync, this needs the updated `tools/sonny/worker.js` pasted into the Worker.

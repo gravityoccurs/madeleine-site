@@ -28,8 +28,8 @@ function songRow(s,kind,i){
  const q=encodeURIComponent(s.title+" "+s.artist);
  return '<div class="song" style="animation-delay:'+Math.min(i,10)*40+'ms" data-id="'+esc(s.id)+'" data-kind="'+kind+'">'+
   '<div class="art '+(nowId===s.id?"on":"")+'" data-art="'+esc(s.id)+'" style="background-image:url(\''+esc(art(s.art))+'\')"><span class="ring"></span>'+
-  '<button class="play" data-act="play" data-name="'+esc(s.title)+'" aria-label="Play preview of '+esc(s.title)+'"><span class="i">▶</span><span class="eq"><i></i><i></i><i></i></span></button></div>'+
-  '<div class="meta"><div class="t">'+esc(s.title)+'</div><div class="ar">'+esc(s.artist)+(s.ms?" • "+Math.floor(s.ms/60000)+":"+String(Math.round(s.ms/1000)%60).padStart(2,"0"):"")+'</div>'+
+  ''+(s.preview?'<button class="play" data-act="play" data-name="'+esc(s.title)+'" aria-label="Play preview of '+esc(s.title)+'"><span class="i">▶</span><span class="eq"><i></i><i></i><i></i></span></button>':'<span class="np" aria-hidden="true">♪</span>')+'</div>'+
+  '<div class="meta"><div class="t">'+esc(s.title)+(s.preview?"":'<span class="nop">no preview</span>')+'</div><div class="ar">'+esc(s.artist)+(s.ms?" • "+Math.floor(s.ms/60000)+":"+String(Math.round(s.ms/1000)%60).padStart(2,"0"):"")+'</div>'+
   (kind==="sug"&&s.why?'<div class="why">'+esc(s.why)+'</div>':'')+
   '<div class="links">'+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">Apple Music</a>':'')+'<a href="https://open.spotify.com/search/'+q+'" target="_blank" rel="noopener">Spotify</a></div></div>'+
   '<div class="acts2">'+(kind==="sug"?'<button class="ib" data-act="skip" aria-label="Skip '+esc(s.title)+'" title="Not for this playlist">✕</button><button class="ib add" data-act="add" aria-label="Add '+esc(s.title)+' to playlist" title="Add">+</button>'
@@ -55,19 +55,46 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
  if(a==="rm"){const i=draft.songs.findIndex(x=>x.id===s.id);draft.songs.splice(i,1);draw();toast("Removed “"+s.title+"”",()=>{draft.songs.splice(i,0,s);draw()})}
  if(a==="up"||a==="down"){const i=draft.songs.findIndex(x=>x.id===s.id),j=a==="up"?i-1:i+1;if(j>=0&&j<draft.songs.length){[draft.songs[i],draft.songs[j]]=[draft.songs[j],draft.songs[i]];draw()}}});
 
+// ---- finding previews: Apple's free iTunes search, asked from this device (JSONP is how Apple supports browsers) ----
+function jsonp(url,ms=8000){return new Promise((res,rej)=>{const cb="__it"+Math.random().toString(36).slice(2),sc=document.createElement("script");let t;
+ const done=(v,e)=>{clearTimeout(t);delete window[cb];sc.remove();e?rej(e):res(v)};
+ window[cb]=d=>done(d);sc.onerror=()=>done(null,new Error("the request was blocked"));t=setTimeout(()=>done(null,new Error("it timed out")),ms);
+ sc.src=url+"&callback="+cb;document.head.appendChild(sc)})}
+const plain=x=>String(x||"").toLowerCase().replace(/\(.*?\)|\[.*?\]|feat\.?.*$|ft\.?.*$/g," ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const sim=(a,b)=>a===b?4:(a&&b&&(a.includes(b)||b.includes(a)))?2:0;
+async function lookup(p){
+ const u="https://itunes.apple.com/search?media=music&entity=song&limit=8&country=US&term="+encodeURIComponent(p.title+" "+p.artist);let d;
+ try{d=await jsonp(u)}catch(e){await new Promise(r=>setTimeout(r,700));d=await jsonp(u)}   // one retry
+ const t=plain(p.title),a=plain(p.artist),best=(d.results||[]).filter(h=>h.previewUrl&&h.trackName).map(h=>[sim(plain(h.trackName),t)+sim(plain(h.artistName),a),h]).sort((x,y)=>y[0]-x[0])[0];
+ if(!best||best[0]<4)return null;   // not sure it is the right song: don't guess
+ const h=best[1];return{id:String(h.trackId),title:h.trackName,artist:h.artistName,album:h.collectionName||"",preview:h.previewUrl,art:String(h.artworkUrl100||"").replace(/\/\d+x\d+bb/,"/300x300bb"),url:h.trackViewUrl||"",ms:h.trackTimeMillis||0}}
+async function resolveAll(picks){const out=new Array(picks.length),errs=[];let i=0;
+ await Promise.all(Array.from({length:4},async()=>{while(i<picks.length){const n=i++;try{out[n]=await lookup(picks[n])}catch(e){errs.push(e.message);out[n]=null}}}));return{out,errs}}
+
 // ---- asking Claude ----
 const parseSeeds=t=>t.split("\n").map(l=>l.trim()).filter(Boolean).slice(0,30).map(l=>{const m=l.split(/\s+(?:-|–|—|by)\s+/i);return{title:m[0],artist:m.slice(1).join(" - ")}});
 async function ask(more){
  if(busy)return;const prompt=$("#vibe").value.trim(),seeds=parseSeeds($("#seeds").value);
  if(!session){$("#msg").className="msg bad";$("#msg").textContent="Sign in first so suggestions can use your Claude key.";openLogin();return}
  if(!prompt&&!seeds.length&&!draft.songs.length){$("#msg").className="msg bad";$("#msg").textContent="Describe the vibe or add a few songs you like.";$("#vibe").focus();return}
- busy=true;$("#msg").className="msg";$("#msg").textContent="Asking Claude…";$("#find").disabled=$("#more").disabled=true;if(!more)sugs=[];draw();
+ busy=true;$("#msg").className="msg";$("#msg").textContent="Asking Claude…";$("#find").disabled=$("#more").disabled=true;if(!more){sugs=[];$("#read").hidden=true}draw();
  try{
-  const like=[...seeds,...draft.songs.slice(-20).map(s=>({title:s.title,artist:s.artist}))].slice(0,40);
+  const count=+$("#count").value,like=[...seeds,...draft.songs.slice(-20).map(s=>({title:s.title,artist:s.artist}))].slice(0,40);
   const have=[...draft.songs,...sugs].slice(-80).map(s=>({title:s.title,artist:s.artist}));
-  const r=await call("/music/suggest",{prompt,like,skip:skips.slice(-80),have,count:+$("#count").value});
-  const seen=new Set(sugs.map(s=>s.id));sugs=[...sugs,...r.songs.filter(s=>!seen.has(s.id))];
-  $("#msg").textContent=r.songs.length?"Found "+r.songs.length+" song"+(r.songs.length>1?"s":"")+(r.dropped?" ("+r.dropped+" left out because they couldn’t be matched to a playable preview)":"")+".":"Nothing new came back. Try describing it a different way.";
+  const r=await call("/music/suggest",{prompt,like,skip:skips.slice(-80),have,count});
+  if(r.read){$("#read").innerHTML="<b>How I’m hearing it:</b> "+esc(r.read);$("#read").hidden=false}
+  const picks=r.songs||[],need=picks.filter(p=>!p.preview);
+  $("#msg").textContent="Finding previews…";
+  const {out,errs}=need.length?await resolveAll(need):{out:[],errs:[]};let k=0;
+  const seen=new Set([...sugs,...draft.songs].map(s=>s.id)),got=[],miss=[];
+  for(const p of picks){let song=p;if(!p.preview){const m=out[k++];if(m)song={...m,why:p.why};else{miss.push(p);song={id:"x"+plain(p.title+p.artist).replace(/ /g,"-").slice(0,60),title:p.title,artist:p.artist,why:p.why,preview:"",art:"",url:"",ms:0}}}
+   if(!seen.has(song.id)){seen.add(song.id);got.push(song)}}
+  got.sort((a,b)=>!!b.preview-!!a.preview);   // songs you can preview first
+  sugs=[...sugs,...got.slice(0,count)];
+  let m=got.length?"Found "+got.length+" song"+(got.length>1?"s":"")+".":"Nothing new came back. Try describing it a different way.";
+  if(errs.length)m+=" Apple’s preview search didn’t respond for "+errs.length+" song"+(errs.length>1?"s":"")+" ("+errs[0]+"), so they show without previews. Press “Find songs” again to retry.";
+  else if(miss.length)m+=" "+miss.length+" couldn’t be matched to a playable preview and show without one.";
+  $("#msg").className=errs.length?"msg bad":"msg";$("#msg").textContent=m;
  }catch(e){$("#msg").className="msg bad";$("#msg").textContent=e.message}
  finally{busy=false;$("#find").disabled=$("#more").disabled=false;draw()}}
 $("#find").onclick=()=>ask(false);$("#more").onclick=()=>ask(true);
