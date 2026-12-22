@@ -48,3 +48,7 @@ The anime page's Together tab links two accounts (invite by username, the other 
 ## Together: recommendations, notes, taste match
 
 The Together tab also uses `/together/send` and `/together/inbox` (show suggestions to your partner), `/together/note` and `/together/notes` (per-episode notes, which the other person only receives after watching that episode, enforced by the server), and `/together/match` (compares the shows you have both rated in your own lists). New tables `together_notes` and `together_recs` are created automatically. Progress in a shared show is now per person. Paste the newest `worker.js` to turn it all on.
+
+## New address
+
+The site now lives at https://ourlittlecorner.top (the old madeleine18.online expires). In the Worker's Settings → Variables, set `ORIGINS` to `https://ourlittlecorner.top`. Add the old address too, comma separated, only if it still needs to work.

@@ -5,7 +5,7 @@
 // Needs: a D1 database bound as DB, and these variables:
 //   SIGNUP_CODE       (secret) invite code needed to create an account
 //   ANTHROPIC_API_KEY (secret) only for photo matching
-//   ORIGINS           optional, defaults to https://madeleine18.online
+//   ORIGINS           optional, defaults to https://ourlittlecorner.top
 //   MODEL             optional Claude model name
 //   PHOTOS_PER_DAY    optional, defaults to 40
 const enc = new TextEncoder(), DAY = 86400000;
@@ -428,7 +428,7 @@ async function handle(req, env, path, origins) {
 
 export default {
   async fetch(req, env) {
-    const origins = (env.ORIGINS || 'https://madeleine18.online').split(',').map(s => s.trim()), o = req.headers.get('origin');
+    const origins = (env.ORIGINS || 'https://ourlittlecorner.top').split(',').map(s => s.trim()), o = req.headers.get('origin');
     const headers = { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Origin', ...(origins.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST', 'access-control-max-age': '86400' } : {}) };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (req.method !== 'POST') return new Response('{"status":"Sonny server is running"}', { headers });
