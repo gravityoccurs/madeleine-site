@@ -226,3 +226,16 @@ input[type=checkbox],input[type=radio]{accent-color:var(--a);width:18px;height:1
 .dprev .dspoil:hover{color:inherit}
 .dprev .dquote{display:block;border-left:4px solid #4e5058;padding-left:10px}
 .dprev .dh{display:block;font-size:20px}
+
+/* Collage maker */
+.clgrid{align-items:start}
+.clleft{position:sticky;top:12px}
+@media(max-width:760px){.clleft{position:static}}
+.clwrap{display:flex;justify-content:center;padding:10px;border-radius:22px;background:var(--surface);border:1px solid var(--line)}
+.clcv{max-width:100%;border-radius:10px;box-shadow:0 14px 40px -16px rgba(0,0,0,.7);cursor:grab}
+.clcv:active{cursor:grabbing}
+.cllayouts{display:flex;flex-wrap:wrap;gap:10px}
+.cllay{position:relative;width:54px;height:54px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0;overflow:hidden}
+.cllay i{position:absolute;box-sizing:border-box;border:2px solid var(--surface);background:color-mix(in srgb,var(--a) 55%,transparent);border-radius:3px}
+.cllay[aria-pressed=true]{border-color:var(--a);box-shadow:0 0 0 3px var(--glow)}
+.clsw{width:30px;height:30px;border-radius:50%;border:1px solid var(--edge);padding:0}
