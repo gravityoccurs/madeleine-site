@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e8f1f9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gift Scrapbook">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Gift Parcel Scrapbook</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<!-- <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>"> -->
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,wght@0,400;0,600;1,400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --snow:#f7fbff; --frost:#dcebf7; --ice:#b9d4ea; --pine:#2f5d50; --berry:#b23a48; --ink:#2b3a4a; --kraft:#d8bf9a; --paper:#fffdf8;
+  --hand:'Caveat','Segoe Print','Bradley Hand',cursive; --body:'Patrick Hand','Comic Sans MS',sans-serif; --serif:'Fraunces',Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font-family:var(--body);font-size:18px;color:var(--ink);
+  background:
+   radial-gradient(circle at 20% 10%,#fff 0,transparent 40%),
+   radial-gradient(circle at 80% 0,#eef6fd 0,transparent 45%),
+   linear-gradient(#e8f1f9,#f7fbff 40%,#edf4fa);
+  min-height:100vh}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.flake{position:absolute;top:-10px;color:#fff;text-shadow:0 0 4px #9bbbd6;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),105vh,0) rotate(360deg)}}
+header,main,footer,nav{position:relative;z-index:1}
+nav{padding-top:calc(10px + env(safe-area-inset-top,0px))!important;position:sticky;top:0;z-index:5;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px;background:rgba(247,251,255,.85);backdrop-filter:blur(6px);border-bottom:2px dashed var(--ice)}
+nav a{font-family:var(--hand);font-size:22px;color:var(--pine);text-decoration:none;padding:2px 14px;border-radius:20px;transition:.2s}
+nav a:hover,nav a:focus-visible{background:var(--pine);color:#fff;outline:none}
+header{text-align:center;padding:44px 16px 10px}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(34px,6vw,56px);margin:0;color:var(--pine);letter-spacing:-.5px}
+.sub{font-family:var(--hand);font-size:28px;color:var(--berry);margin:4px 0 0;transform:rotate(-1.5deg)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.board{background:var(--paper);border-radius:6px;padding:22px;margin:22px 0;position:relative;box-shadow:0 2px 0 #fff inset,0 10px 24px -10px rgba(40,70,100,.35);
+  background-image:radial-gradient(#e6dfd0 1px,transparent 1.3px);background-size:18px 18px}
+.tape{position:absolute;top:-12px;left:50%;width:120px;height:26px;margin-left:-60px;background:repeating-linear-gradient(45deg,rgba(178,58,72,.55) 0 8px,rgba(255,255,255,.55) 8px 16px);transform:rotate(-2deg);opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:8px}
+.stat{text-align:center;background:#fff;padding:12px 6px 10px;border:2px solid var(--frost);border-radius:4px;transform:rotate(var(--r,0deg))}
+.stat b{display:block;font-family:var(--serif);font-size:34px;color:var(--pine)}
+.stat:nth-child(odd){--r:-1.2deg}.stat:nth-child(even){--r:1.2deg}
+.bar{height:16px;border-radius:10px;background:var(--frost);overflow:hidden;margin-top:18px;border:2px solid #fff;box-shadow:0 0 0 2px var(--ice)}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--berry) 0 10px,#d4616d 10px 20px);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.barlabel{font-family:var(--hand);font-size:22px;margin-top:6px;text-align:center}
+form{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+form .full{grid-column:1/-1}
+label{font-family:var(--hand);font-size:21px;color:var(--pine);display:block}
+input,select{width:100%;font:inherit;padding:9px 12px;border:2px solid var(--ice);border-radius:8px;background:#fff;color:var(--ink);transition:.2s}
+input:focus,select:focus{outline:none;border-color:var(--berry);box-shadow:0 0 0 4px rgba(178,58,72,.15)}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 20px;transition:transform .15s,box-shadow .15s,background .2s}
+.btn{background:var(--pine);color:#fff;box-shadow:0 4px 0 #1f4036}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1f4036}
+.btn.alt{background:#fff;color:var(--pine);box-shadow:0 3px 0 var(--ice);border:2px solid var(--ice)}
+.btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.chip{background:#fff;border:2px solid var(--ice);padding:3px 14px;border-radius:20px;font-family:var(--hand);font-size:21px;color:var(--ink)}
+.chip.on{background:var(--berry);border-color:var(--berry);color:#fff;transform:rotate(-2deg) scale(1.05)}
+h2{font-family:var(--serif);font-weight:400;font-style:italic;font-size:30px;margin:0 0 14px;color:var(--pine)}
+h2 small{font-family:var(--hand);font-style:normal;font-size:24px;color:var(--berry)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px 18px;padding-top:8px}
+.card{background:#fff;padding:16px 16px 14px;border-radius:3px;position:relative;box-shadow:0 8px 16px -8px rgba(40,60,90,.45);transform:rotate(var(--r,0deg));transition:transform .25s,box-shadow .25s;animation:pop .45s cubic-bezier(.3,1.5,.5,1) both}
+.card:nth-child(3n+1){--r:-1.4deg}.card:nth-child(3n+2){--r:1deg}.card:nth-child(3n){--r:-.4deg}
+.card:hover{transform:rotate(0) translateY(-4px);box-shadow:0 16px 24px -10px rgba(40,60,90,.5)}
+.card::before{content:"";position:absolute;top:-10px;left:22px;width:70px;height:20px;background:rgba(216,191,154,.75);transform:rotate(-4deg)}
+.card.wrapped{background:linear-gradient(#fff,#f0f9f3)}
+.card.wrapped::after{content:"wrapped!";position:absolute;right:10px;top:8px;font-family:var(--hand);font-size:22px;color:var(--berry);transform:rotate(8deg);border:2px dashed var(--berry);border-radius:50%;padding:0 8px;animation:stamp .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{from{opacity:0;transform:scale(.85) rotate(-4deg)}}
+@keyframes stamp{from{transform:scale(2.5) rotate(-20deg);opacity:0}}
+.card h3{font-size:19px;font-weight:400;margin:6px 0 4px;line-height:1.25;padding-right:76px;overflow-wrap:anywhere}
+.eta{font-family:var(--hand);font-size:23px;color:var(--berry)}
+.eta.late{color:#c0392b}
+.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:8px;font-family:var(--hand);font-size:22px;cursor:pointer;user-select:none}
+.chk input{appearance:none;width:26px;height:26px;border:2.5px solid var(--pine);border-radius:6px;background:#fff;display:grid;place-content:center;cursor:pointer;padding:0}
+.chk input::after{content:"✔";font-size:18px;color:#fff;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+.chk input:checked{background:var(--pine)}.chk input:checked::after{transform:scale(1)}
+.chk.w input{border-color:var(--berry)}.chk.w input:checked{background:var(--berry)}
+.who{margin-top:10px}
+.who input{padding:5px 10px;font-family:var(--hand);font-size:21px;border-style:dashed}
+.del{position:absolute;right:6px;bottom:6px;background:none;color:#9aa8b6;padding:2px 8px;font-size:15px}
+.del:hover{color:var(--berry)}
+.empty{text-align:center;font-family:var(--hand);font-size:26px;color:#7890a6;padding:26px 10px;grid-column:1/-1}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,120px);background:var(--pine);color:#fff;padding:10px 22px;border-radius:30px;z-index:9;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.toast.show{transform:translate(-50%,0)}
+.spark{position:fixed;pointer-events:none;z-index:8;font-size:20px;animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.3) rotate(200deg);opacity:0}}
+#top{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;border-radius:50%;width:46px;height:46px;padding:0;background:var(--berry);color:#fff;box-shadow:0 4px 0 #7f2631;opacity:0;pointer-events:none}
+#top.show{opacity:1;pointer-events:auto}
+footer{text-align:center;padding:10px 16px 50px;font-family:var(--hand);font-size:22px;color:#6c859b}
+@media(max-width:640px){form{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}#snow{display:none}}
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+<nav aria-label="Sections">
+  <a href="#top-of-page">Overview</a><a href="#add">Add order</a><a href="#incoming">On the way</a><a href="#arrived">Arrived</a>
+</nav>
+<header id="top-of-page">
+  <h1>Gift Parcel Scrapbook</h1>
+  <p class="sub">tracking every package, wrapping every gift</p>
+</header>
+<main class="wrap">
+  <section class="board" aria-label="Progress"><span class="tape"></span>
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b>orders</div>
+      <div class="stat"><b id="sWay">0</b>on the way</div>
+      <div class="stat"><b id="sArr">0</b>arrived</div>
+      <div class="stat"><b id="sWrap">0</b>wrapped</div>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Wrapping progress" id="bar"><i id="barFill"></i></div>
+    <div class="barlabel" id="barLabel">Nothing to wrap yet</div>
+  </section>
+
+  <section class="board" id="add"><span class="tape"></span>
+    <h2>Add an order</h2>
+    <form id="addForm">
+      <div class="full"><label for="fName">What is it?</label><input id="fName" required maxlength="160" placeholder="e.g. Scented candle, 22oz"></div>
+      <div><label for="fDate">Arrival date</label><input id="fDate" type="date"></div>
+      <div><label for="fNote">Date note (optional)</label><input id="fNote" maxlength="40" placeholder="e.g. Dec 22–24"></div>
+      <div><label for="fWho">Who is it for?</label><input id="fWho" list="people" maxlength="40" placeholder="optional"></div>
+      <div class="full" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" type="submit">Add to scrapbook</button>
+      </div>
+    </form>
+    <datalist id="people"></datalist>
+  </section>
+
+  <section class="board" id="incoming"><span class="tape"></span>
+    <h2>On the way <small id="incCount"></small></h2>
+    <div class="grid" id="incGrid"></div>
+  </section>
+
+  <section class="board" id="arrived"><span class="tape"></span>
+    <h2>Arrived <small id="arrCount"></small></h2>
+    <div class="chips" id="chips" aria-label="Filter by recipient"></div>
+    <div class="grid" id="arrGrid"></div>
+  </section>
+</main>
+<footer>
+  <button class="btn alt" id="export">Save backup</button>
+  <button class="btn alt" id="import">Restore backup</button>
+  <input type="file" id="file" accept="application/json" hidden>
+  <p>Your list is saved only in this browser on this device. Use Save backup to move it to another one.</p>
+</footer>
+<button id="top" aria-label="Back to top">↑</button>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const KEY='giftScrapbook.v1';
+let items=[], filter='All';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(){try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){toast('Could not save in this browser')}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const parse=d=>{if(!d)return null;const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
+const fmt=d=>{const p=parse(d);return p?p.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'no date yet'};
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+
+function eta(it){
+  const label=it.note||fmt(it.date);
+  const p=parse(it.date);let late='';
+  if(p&&p<today()&&!it.arrived)late=' late';
+  const days=p?Math.round((p-today())/864e5):null;
+  const rel=days===0?' (today!)':days===1?' (tomorrow)':'';
+  return `<div class="eta${late}">${late?'Was due ':'Arriving '}${esc(label)}${late?'':rel}</div>`;
+}
+function card(it,i){
+  return `<article class="card${it.wrapped?' wrapped':''}" data-id="${it.id}" style="animation-delay:${Math.min(i,12)*40}ms">
+    <h3>${esc(it.name)}</h3>
+    ${it.arrived?`<div class="eta" style="color:var(--pine)">Delivered ${esc(it.note||fmt(it.date))}</div>`:eta(it)}
+    <div class="row">
+      <label class="chk"><input type="checkbox" data-act="arrived" ${it.arrived?'checked':''}>Arrived</label>
+      <label class="chk w"><input type="checkbox" data-act="wrapped" ${it.wrapped?'checked':''} ${it.arrived?'':'disabled'}>Wrapped</label>
+    </div>
+    <div class="who"><input data-act="who" list="people" value="${esc(it.who||'')}" placeholder="Who is it for?" maxlength="40" aria-label="Who is it for"></div>
+    <button class="del" data-act="del" aria-label="Delete ${esc(it.name)}">remove</button>
+  </article>`;
+}
+function render(keepFocus){
+  const inc=items.filter(i=>!i.arrived).sort((a,b)=>(a.date||'9')>(b.date||'9')?1:-1);
+  const arr=items.filter(i=>i.arrived).sort((a,b)=>(b.date||'')>(a.date||'')?1:-1);
+  const people=[...new Set(items.map(i=>(i.who||'').trim()).filter(Boolean))].sort();
+  if(filter!=='All'&&filter!=='Unassigned'&&!people.includes(filter))filter='All';
+  const shown=arr.filter(i=>filter==='All'||(filter==='Unassigned'?!(i.who||'').trim():(i.who||'').trim()===filter));
+  $('incGrid').innerHTML=inc.length?inc.map(card).join(''):'<div class="empty">Nothing in transit. Add an order above.</div>';
+  $('arrGrid').innerHTML=shown.length?shown.map(card).join(''):`<div class="empty">${arr.length?'Nothing here for that filter.':'Delivered packages will land here.'}</div>`;
+  const chips=['All',...people,'Unassigned'];
+  $('chips').innerHTML=chips.map(c=>`<button class="chip${c===filter?' on':''}" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+  $('people').innerHTML=people.map(p=>`<option value="${esc(p)}">`).join('');
+  const w=items.filter(i=>i.wrapped).length;
+  $('sTotal').textContent=items.length;$('sWay').textContent=inc.length;$('sArr').textContent=arr.length;$('sWrap').textContent=w;
+  $('incCount').textContent=inc.length?`(${inc.length})`:'';$('arrCount').textContent=arr.length?`(${arr.length})`:'';
+  const pct=items.length?Math.round(w/items.length*100):0;
+  $('barFill').style.width=pct+'%';$('bar').setAttribute('aria-valuenow',pct);
+  $('barLabel').textContent=items.length?`${w} of ${items.length} gifts wrapped (${pct}%)`:'Nothing to wrap yet';
+}
+function sparkle(el){
+  const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  ['❄','✦','🎀','✧','❄','🎁'].forEach((s,i)=>{
+    const e=document.createElement('span');e.className='spark';e.textContent=s;
+    e.style.left=cx+'px';e.style.top=cy+'px';
+    const a=i/6*Math.PI*2;e.style.setProperty('--x',Math.cos(a)*60+'px');e.style.setProperty('--y',Math.sin(a)*60-20+'px');
+    document.body.appendChild(e);setTimeout(()=>e.remove(),950);
+  });
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+document.addEventListener('change',e=>{
+  const a=e.target.dataset.act,c=e.target.closest('.card');if(!a||!c)return;
+  const it=items.find(i=>i.id===c.dataset.id);if(!it)return;
+  if(a==='arrived'){it.arrived=e.target.checked;if(!it.arrived)it.wrapped=false;if(it.arrived)sparkle(e.target)}
+  else if(a==='wrapped'){it.wrapped=e.target.checked;if(it.wrapped)sparkle(e.target)}
+  else if(a==='who'){it.who=e.target.value.trim();save();render();return}
+  save();render();
+});
+document.addEventListener('click',e=>{
+  const ch=e.target.closest('[data-chip]');if(ch){filter=ch.dataset.chip;render();return}
+  if(e.target.dataset.act==='del'){
+    const c=e.target.closest('.card');const it=items.find(i=>i.id===c.dataset.id);
+    if(it&&confirm(`Remove "${it.name}" from your list?`)){items=items.filter(i=>i!==it);save();render();toast('Removed')}
+  }
+});
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  items.push({id:uid(),name:$('fName').value.trim(),date:$('fDate').value,note:$('fNote').value.trim(),who:$('fWho').value.trim(),arrived:false,wrapped:false});
+  e.target.reset();save();render();toast('Added to your scrapbook');
+  $('incoming').scrollIntoView({behavior:'smooth'});
+});
+
+$('export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:'application/json'}));
+  a.download='gift-scrapbook-backup.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;items=d;save();render();toast('Backup restored')}catch(_){toast('That file is not a valid backup')}});
+  e.target.value='';
+};
+const topBtn=$('top');
+topBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+addEventListener('scroll',()=>topBtn.classList.toggle('show',scrollY>500),{passive:true});
+
+(function snow(){
+  const box=$('snow'),sym=['❄','❅','❆','•'];
+  for(let i=0;i<34;i++){
+    const f=document.createElement('span');f.className='flake';f.textContent=sym[i%4];
+    f.style.left=Math.random()*100+'vw';f.style.fontSize=(10+Math.random()*16)+'px';
+    f.style.opacity=.5+Math.random()*.5;f.style.animationDuration=(9+Math.random()*12)+'s';
+    f.style.animationDelay=(-Math.random()*20)+'s';f.style.setProperty('--dx',(Math.random()*80-40)+'px');
+    box.appendChild(f);
+  }
+})();
+load();render();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
