@@ -82,7 +82,7 @@ function planHTML(){const t=trip(),days=tripDays();
  const d0=dayDiff(t.day,tdy),inside=days.includes(tdy),big=d0>0?[d0,d0===1?"day to go":"days to go"]:inside?[days.indexOf(tdy)+1,"of "+days.length+" days"]:["·","finished"];
  const evs=of("ev"),cnt=d=>evs.filter(x=>x.day===d).length;
  let h='<div class="trip glass"><div><h2>'+esc(t.t||"Our time together")+"</h2><small class=\"mute\">"+esc(fmtShort(days[0]))+(days.length>1?" to "+esc(fmtShort(days[days.length-1])):"")+'</small></div><button class="ib" data-act="trip" aria-label="Edit dates" title="Edit dates">✎</button><div class="big"><b>'+big[0]+"</b><span>"+big[1]+"</span></div></div>";
- h+='<div class="days" role="group" aria-label="Days">'+days.map(d=>'<button class="dy'+(d===tdy?" today":"")+'" data-day="'+d+'" aria-pressed="'+(d===sel)+'"><small>'+esc(parse(d).toLocaleDateString(undefined,{weekday:"short"}))+"</small><b>"+parse(d).getDate()+"</b><em>"+(cnt(d)?cnt(d)+" plan"+(cnt(d)>1?"s":""):"")+"</em></button>").join("")+'<button class="dy" data-act="lists"><small>Lists</small><b>📝</b><em>'+(of("list").length?of("list").length+" saved":"")+"</em></button></div>";
+ h+='<div class="days" role="group" aria-label="Days">'+days.map(d=>'<button class="dy'+(d===tdy?" today":"")+'" data-day="'+d+'" aria-pressed="'+(d===sel)+'"><small>'+esc(parse(d).toLocaleDateString(undefined,{weekday:"short"}))+"</small><b>"+parse(d).getDate()+"</b><em>"+(cnt(d)?cnt(d)+" plan"+(cnt(d)>1?"s":""):"")+"</em></button>").join("")+"</div>";
  const list=evs.filter(x=>x.day===sel).sort((a,b)=>(a.tm||"99:99").localeCompare(b.tm||"99:99")||(a.o||0)-(b.o||0));
  h+='<h3 style="font:700 18px/1.2 var(--f);margin:6px 2px 8px">'+esc(fmtLong(sel))+"</h3>";
  h+='<form class="qa" id="qaf" data-day="'+sel+'"><input type="text" id="qaT" maxlength="150" placeholder="Add a plan for this day" aria-label="Add a plan" autocomplete="off"><button class="btn pri">Add</button><button class="btn" type="button" data-act="addev" data-day="'+sel+'">More details</button></form>';
@@ -108,7 +108,7 @@ $("#view").addEventListener("submit",e=>{e.preventDefault();
  if(e.target.id==="liF"){const i=$("#liT"),t=i.value.trim();if(!t)return;col.put({k:"li",t,list:openList,who:me(),added:Date.now(),o:Date.now()});i.value="";setTimeout(()=>{const n=$("#liT");n&&n.focus()},0)}});
 $("#view").addEventListener("change",e=>{const d=e.target.dataset;if(d.done){const x=col.get(d.done);x&&col.patch(x.id,{done:x.done?0:1})}if(d.lidone){const x=col.get(d.lidone);x&&col.patch(x.id,{done:x.done?0:1})}});
 $("#view").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.day!==undefined&&b.classList.contains("dy")&&!d.act){prefs.day=d.day;savePrefs();drawView();return}
+ if(d.day!==undefined&&b.classList.contains("dy")){prefs.day=d.day;savePrefs();drawView();return}
  if(d.list){openList=d.list;drawView();return}
  if(d.newlist){col.put({k:"list",t:d.newlist,e:d.e,who:me(),added:Date.now(),o:Date.now()});return}
  if(d.lirm){col.remove(d.lirm);return}
@@ -119,7 +119,6 @@ $("#view").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
  else if(a==="trip")openItem("trip",trip());
  else if(a==="addev")openItem("ev",null,{day:d.day});
  else if(a==="editev")openItem("ev",col.get(d.id));
- else if(a==="lists"){prefs.tab="lists";openList="";savePrefs();refresh()}
  else if(a==="addli")openItem("li",null,{list:openList,t:$("#liT").value.trim()});
  else if(a==="editli")openItem("li",col.get(d.id))});
 
