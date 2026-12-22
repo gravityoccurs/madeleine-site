@@ -19,12 +19,12 @@ function save(){const now=Date.now(),have=new Set();
  if(dirty.size)schedule()}
 
 // ---------- look and feel ----------
-const PATS=["dots","rays","grid","hatch","waves","none"],THEMES=["steel","crimson","forest","ember","indigo","graphite"];
-const prefs=Object.assign({t:"steel",p:"dots",v:"poster",calm:false},rd("anime-prefs",{}));
+const PATS=["aurora","mesh","noir","none"],THEMES=["steel","crimson","forest","ember","indigo","graphite"];
+const prefs=Object.assign({t:"steel",p:"aurora",v:"poster",calm:false},rd("anime-prefs",{}));
 (()=>{let t;try{t=localStorage.getItem("anime-theme")}catch(e){}if(!rd("anime-prefs",null)&&THEMES.includes(t))prefs.t=t})();
 const saveP=()=>wr("anime-prefs",prefs);
 const reduce=()=>prefs.calm||matchMedia("(prefers-reduced-motion:reduce)").matches;
-function applyLook(){const r=document.documentElement;r.dataset.t=THEMES.includes(prefs.t)?prefs.t:"steel";r.dataset.p=PATS.includes(prefs.p)?prefs.p:"dots";
+function applyLook(){const r=document.documentElement;r.dataset.t=THEMES.includes(prefs.t)?prefs.t:"steel";r.dataset.p=PATS.includes(prefs.p)?prefs.p:"aurora";
  if(prefs.calm)r.dataset.calm="";else delete r.dataset.calm;
  document.querySelectorAll("#themes .dot").forEach(d=>d.setAttribute("aria-pressed",d.dataset.t===prefs.t));
  document.querySelectorAll("#pats button").forEach(d=>d.setAttribute("aria-pressed",d.dataset.p===prefs.p));
@@ -39,10 +39,6 @@ const gear=$("#gear"),setp=$("#set");
 function togglePop(on){setp.hidden=!on;gear.setAttribute("aria-expanded",on)}
 gear.onclick=e=>{e.stopPropagation();togglePop(setp.hidden)};
 document.addEventListener("click",e=>{if(!setp.hidden&&!setp.contains(e.target))togglePop(false)});
-// spotlight: the screentone brightens around the pointer
-let mx=0,my=0,mraf=0;
-addEventListener("pointermove",e=>{if(reduce())return;mx=e.clientX;my=e.clientY;if(!mraf)mraf=requestAnimationFrame(()=>{mraf=0;const s=document.documentElement.style;s.setProperty("--mx",mx+"px");s.setProperty("--my",my+"px")})},{passive:true});
-
 // ---------- helpers ----------
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function hue(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h}

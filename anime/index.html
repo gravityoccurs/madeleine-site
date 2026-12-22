@@ -15,12 +15,11 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="bgpat" aria-hidden="true"></div>
-<div class="bgpat hot" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <div class="wrap">
@@ -48,15 +47,13 @@
    <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
   </div>
   <h2>Background</h2>
-  <div class="pats" id="pats" role="group" aria-label="Background pattern">
-   <button data-p="dots" type="button"><i></i>Screentone</button>
-   <button data-p="rays" type="button"><i></i>Speed lines</button>
-   <button data-p="grid" type="button"><i></i>Blueprint</button>
-   <button data-p="hatch" type="button"><i></i>Crosshatch</button>
-   <button data-p="waves" type="button"><i></i>Waves</button>
+  <div class="pats" id="pats" role="group" aria-label="Background">
+   <button data-p="aurora" type="button"><i></i>Aurora</button>
+   <button data-p="mesh" type="button"><i></i>Mesh</button>
+   <button data-p="noir" type="button"><i></i>Glow</button>
    <button data-p="none" type="button"><i></i>Plain</button>
   </div>
-  <label class="chk"><input type="checkbox" id="calm"> Calmer motion <small>(no tilt, spotlight, or confetti)</small></label>
+  <label class="chk"><input type="checkbox" id="calm"> Calmer motion <small>(no tilt, drifting glow, or confetti)</small></label>
   <div class="popfoot"><button class="btn" id="helpb" type="button">Keyboard shortcuts</button></div>
  </div>
 </header>
