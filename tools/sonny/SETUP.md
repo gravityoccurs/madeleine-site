@@ -36,3 +36,7 @@ Signed-in users describe a vibe and/or list songs they love. The Worker asks Cla
 The page then looks each pick up in Apple's free iTunes search from the person's own device to get a 30-second preview. Picks that cannot be matched with confidence still show, marked "no preview".
 It uses the same `ANTHROPIC_API_KEY` secret as photo matching. Optional variables: `MUSIC_PER_DAY` (default 60 requests per person per day) and `MUSIC_MODEL` (a different Claude model just for suggestions, for example a stronger one for better taste matching; falls back to `MODEL`).
 Like the anime sync, this needs the updated `tools/sonny/worker.js` pasted into the Worker.
+
+## Anime recommendations
+
+The anime page's "What next?" button calls `/anime/recommend`, which uses the same `ANTHROPIC_API_KEY` secret. Optional settings: `ANIME_REC_PER_DAY` (default 30) and `ANIME_MODEL` (falls back to `MODEL`). Paste the newest `worker.js` for this and for syncing lists and streak days.

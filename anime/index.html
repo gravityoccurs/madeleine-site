@@ -75,7 +75,9 @@
    <button data-v="poster" type="button" title="Posters">▦</button><button data-v="list" type="button" title="List">☰</button><button data-v="compact" type="button" title="Compact">▪▪</button>
   </div>
   <button class="btn" id="rand" type="button">Pick for me</button>
+  <button class="btn" id="recb" type="button">What next?</button>
  </div>
+ <div class="chips lists" id="lchips" aria-label="Your lists"></div>
  <div class="chips" id="chips"></div>
  <div class="grid" id="grid"></div>
 </main>
@@ -119,6 +121,7 @@
     <label>Started<input id="fStart" type="date"></label>
     <label>Finished<input id="fEnd" type="date"></label>
    </div>
+   <div class="field"><span class="fl">Lists</span><div class="chips" id="fLists"></div><input id="fListNew" maxlength="30" placeholder="New list name, then Enter" aria-label="New list name"></div>
    <label>Genres <small>(comma separated)</small><input id="fGenres" placeholder="Action, Fantasy, Comedy"></label>
    <div class="row2">
     <div class="field"><span class="fl">Rating</span><span id="fRate"></span></div>
@@ -153,9 +156,24 @@
  <div class="acts"><button class="btn" id="pagain" type="button">Spin again</button><span style="flex:1"></span><button class="btn" id="pclose" type="button">Close</button><button class="btn pri" id="pgo" type="button">Start watching</button></div>
 </div></dialog>
 
+<dialog id="rdlg"><div class="recs">
+ <h2>What to watch next</h2>
+ <p class="soft">Claude looks at what you rated highly and suggests shows that feel similar, not just the same genre.</p>
+ <label>Mood <small>(optional)</small><input id="rmood" maxlength="300" placeholder="e.g. short and cozy, or something with great fights"></label>
+ <div class="acts"><button class="btn pri" id="rgo" type="button">Find shows</button><span style="flex:1"></span><button class="btn" id="rclose" type="button">Close</button></div>
+ <p class="soft" id="rstat" role="status" style="margin-top:12px"></p>
+ <div class="rlist" id="rout"></div>
+</div></dialog>
+
+<dialog id="ydlg"><div class="year">
+ <div class="yhead"><h2 id="yT">Your year in anime</h2><select id="ySel" aria-label="Year"></select></div>
+ <div id="yBody"></div>
+ <div class="acts"><button class="btn" id="yimg" type="button">Save image</button><span style="flex:1"></span><button class="btn pri" id="yclose" type="button">Done</button></div>
+</div></dialog>
+
 <dialog id="hdlg"><div class="help">
  <h2>Shortcuts</h2>
- <dl><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>n</kbd></dt><dd>Add anime</dd><dt><kbd>g</kbd></dt><dd>Change layout</dd><dt><kbd>s</kbd></dt><dd>Library or stats</dd><dt><kbd>?</kbd></dt><dd>This list</dd><dt><kbd>Esc</kbd></dt><dd>Close anything</dd></dl>
+ <dl><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>n</kbd></dt><dd>Add anime</dd><dt><kbd>g</kbd></dt><dd>Change layout</dd><dt><kbd>s</kbd></dt><dd>Library or stats</dd><dt><kbd>r</kbd></dt><dd>What to watch next</dd><dt><kbd>y</kbd></dt><dd>Year in review</dd><dt><kbd>?</kbd></dt><dd>This list</dd><dt><kbd>Esc</kbd></dt><dd>Close anything</dd></dl>
  <p class="soft">Tip: type a title in search, and if nothing matches, press Enter to add it.</p>
  <div class="acts"><span style="flex:1"></span><button class="btn pri" id="hclose" type="button">Got it</button></div>
 </div></dialog>
