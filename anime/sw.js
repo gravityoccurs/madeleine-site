@@ -1,6 +1,6 @@
 // App files: newest from the network, saved copy when offline.
-const APP='anime-app-v1';
-self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','style.css','app.js'])).then(()=>self.skipWaiting())));
+const APP='anime-app-v2';
+self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','style.css','app.js','../sonny/config.js'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('anime-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);

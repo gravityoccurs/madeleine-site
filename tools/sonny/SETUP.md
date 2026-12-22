@@ -23,3 +23,9 @@ Optional variables: `PHOTOS_PER_DAY` (default 40) and `MODEL` (default `claude-s
 GitHub checks the official Sonny Angel pages twice a week and saves anything new. To run it yourself:
 Actions tab, "Update Sonny Angel catalog", Run workflow. Secret figures are not listed on those pages, so new
 ones go in `tools/sonny/overrides.json`, or she can add them in the app.
+
+## Anime list sync (`/anime/`)
+
+The anime log at `/anime/` signs in with the same accounts and keeps each person's list in its own table (`anime_items`), separate from the Sonny Angel data.
+After changing `tools/sonny/worker.js`, paste the whole file into the Worker again (Edit code, select all, paste, deploy). Nothing else changes: the new table is created by itself the first time it is used, and no new variables are needed.
+Until that is done, the anime log still works and signs in, but shows "Sync isn't switched on at the server yet" and saves only on the device.

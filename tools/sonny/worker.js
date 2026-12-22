@@ -1,4 +1,5 @@
 // Cloudflare Worker for Madeleine's Angels: accounts, Face ID (passkeys), sync, photo matching.
+// Also keeps Elliot's anime list (/anime/sync) in its own table, under the same accounts.
 // Needs: a D1 database bound as DB, and these variables:
 //   SIGNUP_CODE       (secret) invite code needed to create an account
 //   ANTHROPIC_API_KEY (secret) only for photo matching
@@ -21,6 +22,8 @@ const setup = db => ready ||= db.batch([
   'CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, user TEXT, key TEXT, alg INTEGER)',
   'CREATE TABLE IF NOT EXISTS challenges (c TEXT PRIMARY KEY, kind TEXT, user TEXT, expires INTEGER)',
   'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, expires INTEGER)',
+  'CREATE TABLE IF NOT EXISTS anime_items (user TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (user, id))',
+  'CREATE INDEX IF NOT EXISTS anime_by_sync ON anime_items (user, s)',
 ].map(q => db.prepare(q))).catch(e => { ready = null; throw e; });
 
 // Counts attempts under a key and refuses past the limit.
@@ -65,6 +68,19 @@ function cleanState(s) {
   return out;
 }
 function merge(a, b) { for (const k of ['items', 'custom']) for (const [id, v] of Object.entries(b[k])) if (!a[k][id] || v.t > a[k][id].t) a[k][id] = v; return a; }
+
+const ANIME_STATUS = ['watching', 'completed', 'plan', 'hold', 'dropped'];
+function cleanAnime(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const n = (x, max) => Math.max(0, Math.min(max, Math.floor(+x) || 0)), t = (x, max) => String(x ?? '').slice(0, max);
+  const cover = typeof d.cover === 'string' && ((d.cover.length < 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.cover)) || /^https?:\/\/[^\s"'<>]{1,500}$/.test(d.cover)) ? d.cover : '';
+  return {
+    title: t(d.title, 120).trim() || 'Untitled', status: ANIME_STATUS.includes(d.status) ? d.status : 'plan',
+    year: d.year ? n(d.year, 2100) : '', seen: n(d.seen, 5000), total: n(d.total, 5000), seasons: d.seasons ? n(d.seasons, 100) : '',
+    genres: (Array.isArray(d.genres) ? d.genres : []).slice(0, 8).map(g => t(g, 30)).filter(Boolean),
+    rating: Math.min(5, Math.round(n(d.rating * 2, 10)) / 2), notes: t(d.notes, 2000), fav: d.fav ? 1 : 0, added: n(d.added, 1e15), cover,
+  };
+}
 
 let cat = { at: 0 };
 async function catalog(origin) {
@@ -153,6 +169,23 @@ async function handle(req, env, path, origins) {
       if (r.meta.changes === 1) return { state };
     }
     throw new Oops(409, 'Saving is busy. It will try again.');
+  }
+  if (path === '/anime/sync') { // newest edit wins, per show; deletes are kept as markers so they reach every device
+    await limit(db, 'as:' + me.id, 600, 900000, 'Syncing too often. Try again in a few minutes.');
+    const items = Array.isArray(body.items) ? body.items.slice(0, 40) : [], since = Math.max(0, Math.floor(+body.since) || 0), stamp = Date.now(), writes = [];
+    for (const it of items) {
+      const id = String(it?.id ?? ''); if (!/^[\w-]{1,40}$/.test(id)) continue;
+      const u = Math.min(stamp + DAY, Math.max(0, Math.floor(+it.u) || 0)), del = it.del ? 1 : 0;
+      writes.push(db.prepare('INSERT INTO anime_items (user, id, u, s, del, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(user, id) DO UPDATE SET u = excluded.u, s = excluded.s, del = excluded.del, data = excluded.data WHERE excluded.u > anime_items.u').bind(me.id, id, u, stamp, del, del ? '' : JSON.stringify(cleanAnime(it.data))));
+    }
+    if (writes.length) {
+      const c = await db.prepare('SELECT COUNT(*) AS n FROM anime_items WHERE user = ? AND del = 0').bind(me.id).first();
+      need(c.n < 3000, 413, 'Your anime list is full.');
+      await db.batch(writes);
+    }
+    let rows = (await db.prepare('SELECT id, u, s, del, data FROM anime_items WHERE user = ? AND s > ? ORDER BY s, id LIMIT 201').bind(me.id, since).all()).results, more = false;
+    if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); } // never split a batch written at the same moment
+    return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
   }
   if (path === '/identify') {
     await limit(db, `ph:${me.id}`, +(env.PHOTOS_PER_DAY || 40), DAY, "You've reached today's photo limit. Search still works.");
