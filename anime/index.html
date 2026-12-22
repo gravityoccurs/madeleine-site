@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Anime Log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Anime Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+<header>
+ <h1>My Anime <span>Log</span></h1>
+ <div class="themes" role="group" aria-label="Theme"><small>Theme</small>
+  <button class="dot" data-t="steel" style="background:linear-gradient(135deg,#3b82f6,#22d3ee)" title="Steel Blue" aria-label="Steel Blue theme"></button>
+  <button class="dot" data-t="crimson" style="background:linear-gradient(135deg,#dc2626,#f97316)" title="Crimson" aria-label="Crimson theme"></button>
+  <button class="dot" data-t="forest" style="background:linear-gradient(135deg,#22a05b,#a3e635)" title="Forest" aria-label="Forest theme"></button>
+  <button class="dot" data-t="ember" style="background:linear-gradient(135deg,#f97316,#fbbf24)" title="Ember" aria-label="Ember theme"></button>
+  <button class="dot" data-t="graphite" style="background:linear-gradient(135deg,#e5e7eb,#6b7280)" title="Graphite" aria-label="Graphite theme"></button>
+ </div>
+</header>
+
+<section class="stats" id="stats"></section>
+<div class="bar" id="bar" aria-hidden="true"></div>
+
+<div class="tools">
+ <input class="search" id="q" type="search" placeholder="Search titles, genres, or notes" aria-label="Search">
+ <select id="sort" aria-label="Sort">
+  <option value="new">Recently added</option><option value="title">Title A to Z</option>
+  <option value="rating">Highest rated</option><option value="year">Newest year</option>
+ </select>
+ <button class="btn" id="view" title="Toggle grid or list">List view</button>
+ <button class="btn" id="rand">Pick for me</button>
+ <button class="btn pri" id="add">+ Add anime</button>
+</div>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="grid" id="grid"></div>
+
+<div class="tools" style="margin-top:34px;justify-content:center">
+ <button class="btn" id="exp">Export backup</button>
+ <label class="btn" style="cursor:pointer;display:inline-block;color:var(--ink)">Import backup<input type="file" id="imp" accept="application/json" hidden></label>
+</div>
+</div>
+
+<dialog id="dlg"><form id="f" method="dialog">
+ <h2 id="dt" style="font-size:24px">Add anime</h2>
+ <div style="position:relative"><label>Title <small style="font-weight:500">(type 3+ letters to auto-fill details)</small><input id="fTitle" required maxlength="120" autocomplete="off" placeholder="e.g. Fullmetal Alchemist: Brotherhood"></label>
+  <div class="sug" id="sug" role="listbox" hidden></div></div>
+ <div class="row">
+  <label>Status<select id="fStatus"></select></label>
+  <label>Year<input id="fYear" type="number" min="1950" max="2100" placeholder="2009"></label>
+ </div>
+ <div class="row">
+  <label>Episodes watched<input id="fSeen" type="number" min="0" value="0"></label>
+  <label>Total episodes<input id="fTotal" type="number" min="0" placeholder="12"></label>
+ </div>
+ <div class="coverpick">
+  <div class="cprev" id="cprev"><span>No image</span></div>
+  <div class="cctl">
+   <b>Cover image</b>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="btn" id="cpick">Choose photo</button>
+    <button type="button" class="btn" id="cclear">Remove</button>
+   </div>
+   <input id="cfile" type="file" accept="image/*" hidden>
+   <input id="curl" type="url" placeholder="or paste an image link" aria-label="Cover image link">
+  </div>
+ </div>
+ <label>Seasons <small style="font-weight:500">(episodes total counts all seasons)</small><input id="fSeasons" type="number" min="1" placeholder="1"></label>
+ <label>Genres (comma separated)<input id="fGenres" placeholder="Action, Fantasy, Comedy"></label>
+ <label>Rating <span id="fRate"></span></label>
+ <label>Notes<textarea id="fNotes" rows="3" placeholder="Favorite moments, where to watch, who recommended it"></textarea></label>
+ <div class="acts">
+  <button type="button" class="btn danger" id="del" hidden>Delete</button>
+  <span style="flex:1"></span>
+  <button type="button" class="btn" id="cancel">Cancel</button>
+  <button class="btn pri" id="save">Save anime</button>
+ </div>
+</form></dialog>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tact">Undo</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
