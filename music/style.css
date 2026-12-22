@@ -81,3 +81,8 @@ form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mute)
 .toast.show{transform:translate(-50%,0)}.toast button{background:none;border:0;font-weight:700;color:#c2410c}
 @media (max-width:860px){.tabs2{display:flex}.cols{grid-template-columns:1fr}.cols[data-v=sug] #plcol,.cols[data-v=pl] #sugcol{display:none}.col.pl{position:static}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.read{margin:0 0 12px;padding:10px 12px;border-left:3px solid var(--a2);background:var(--surface);border-radius:0 12px 12px 0;color:var(--mute);font-size:14px}
+.read b{color:var(--a2)}
+.np{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;color:var(--mute);font-size:22px}
+.nop{display:inline-block;font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 8px;margin-left:6px;vertical-align:middle}
