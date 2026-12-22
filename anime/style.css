@@ -330,7 +330,7 @@ input[type=date]{color-scheme:dark}
 .thead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.thead h2{font:700 26px/1.1 var(--f);letter-spacing:-.03em}
 .trow{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}.trow input{margin:0;flex:1 1 200px}.trow span,.trow b{flex:1}
 .tadd{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px;border-radius:22px;margin-bottom:12px}
-.tadd input{margin:0}.tadd select{flex:1 1 180px}
+.tadd input{margin:0}.tadd select{flex:1 1 100%;width:100%;text-overflow:ellipsis}
 #ttabs{margin-bottom:14px;display:inline-flex}
 .tlist{display:grid;gap:12px}
 .titem{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:14px;border-radius:24px;border:1px solid var(--line);background:var(--surface);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--sh);animation:rise .5s both}
@@ -393,3 +393,10 @@ input[type=date]{color-scheme:dark}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}}
 :root[data-calm] *,:root[data-calm] *::before,:root[data-calm] *::after{animation-duration:.001s!important;animation-iteration-count:1!important}
+
+/* iPhone gives date and time boxes, and long dropdowns, their own minimum width. Keep them inside their card. */
+input,select,textarea{min-width:0;max-width:100%}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+label,.f,.grid3>*,.rowf>*,form>*{min-width:0}
+@supports(-webkit-touch-callout:none){input[type=date]:required:invalid::before{content:"Tap to pick a date";color:var(--mute,#99a);opacity:.85}}

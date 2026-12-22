@@ -96,6 +96,13 @@ h2 small{font-family:var(--hand);font-style:normal;font-size:24px;color:var(--be
 footer{text-align:center;padding:10px 16px 50px;font-family:var(--hand);font-size:22px;color:#6c859b}
 @media(max-width:640px){form{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}#snow{display:none}}
+
+/* iPhone gives date and time boxes, and long dropdowns, their own minimum width. Keep them inside their card. */
+input,select,textarea{min-width:0;max-width:100%}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+label,.f,.grid3>*,.rowf>*,form>*{min-width:0}
+@supports(-webkit-touch-callout:none){input[type=date]:required:invalid::before{content:"Tap to pick a date";color:var(--mute,#99a);opacity:.85}}
 </style>
 </head>
 <body>
