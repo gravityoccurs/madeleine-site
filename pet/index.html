@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Our Pet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A little pet for the two of you.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffe3ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Our Pet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Your pet’s room. Stroke your pet to cuddle it."></canvas>
+<header id="hud" hidden>
+ <button class="who" id="who"><b id="pName"></b><span class="lv" id="pLv"></span><span class="xp"><i id="pXp"></i></span></button>
+ <div class="purse"><span class="pill"><i class="coin"></i><b id="coins">0</b></span><span class="pill"><i class="gem"></i><b id="gems">0</b></span><button class="pill ico" id="gear" aria-label="Settings">⚙</button></div>
+ <button class="today" id="today"></button>
+</header>
+<div id="sick" hidden></div>
+<nav id="care" hidden aria-label="Care"></nav>
+<div id="foods" hidden></div>
+<section id="gui" hidden></section>
+<section id="sheet" hidden aria-live="polite"><div class="sh"><h2 id="shT"></h2><button class="x" id="shX" aria-label="Close">✕</button></div><div id="shB"></div></section>
+<nav id="dock" hidden aria-label="Menu"></nav>
+<section id="game" hidden></section>
+<section id="cover"></section>
+<div id="pops" role="status"></div>
+<script src="../sonny/config.js"></script>
+<script src="../shared/acct.js"></script>
+<script src="engine.js"></script>
+<script type="module" src="app.js"></script>
+<script src="/shared/hub.js" defer></script>
+</body>
+</html>

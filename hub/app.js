@@ -7,6 +7,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 /* Everything on the site. img = the app's own icon; g = glyph for pages without one. */
 const GROUPS=[
  {name:"Us",items:[
+  {id:"pet",name:"Our Pet",desc:"A 3D pet to raise together, with capsules and rewards.",href:"../pet/",img:"../pet/icon-192.png",kw:"pet game gacha capsule coins rewards mini-games"},
   {id:"us",name:"Us",desc:"Trips, plans, and shared lists with Madeleine.",href:"../us/",img:"../us/icon-192.png",kw:"trip plan itinerary shared list together visit"},
   {id:"her",name:"Her",desc:"Wishlist, favorites, dates, and gift history.",href:"../her/",img:"../her/icon-192.png",kw:"gifts wishlist favorites birthday dates madeleine",hideable:true},
   {id:"sonny",name:"Madeleine's Angels",desc:"Sonny Angel collection tracker.",href:"../sonny/",img:"../sonny/icon-192.png",kw:"sonny angel collection figures"},
