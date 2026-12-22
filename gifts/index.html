@@ -264,5 +264,6 @@ addEventListener('scroll',()=>topBtn.classList.toggle('show',scrollY>500),{passi
 load();render();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<script src="/shared/hub.js" defer></script>
 </body>
 </html>
