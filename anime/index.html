@@ -30,6 +30,7 @@
   <button class="dot" data-t="graphite" style="background:linear-gradient(135deg,#e5e7eb,#6b7280)" title="Graphite" aria-label="Graphite theme"></button>
  </div>
 </header>
+<div class="acct" id="acct"></div>
 
 <section class="stats" id="stats"></section>
 <div class="bar" id="bar" aria-hidden="true"></div>
@@ -88,8 +89,18 @@
   <button class="btn pri" id="save">Save anime</button>
  </div>
 </form></dialog>
+<dialog id="ldlg"><form id="lf" method="dialog">
+ <h2 style="font-size:24px">Sign in</h2>
+ <p style="margin:0;color:var(--mute);font-size:14px">Use the same username and password as Madeleine’s Angels. Your list will sync between your phone and PC.</p>
+ <label>Username<input id="lUser" name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="2" maxlength="30"></label>
+ <label>Password<input id="lPass" name="pass" type="password" autocomplete="current-password" required></label>
+ <p class="err" id="lErr" role="alert"></p>
+ <div class="acts"><button type="button" class="btn" id="lcancel">Cancel</button><button class="btn pri" id="lgo">Sign in</button></div>
+ <button type="button" class="btn" id="lface" hidden>Sign in with Face ID</button>
+</form></dialog>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tact">Undo</button></div>
 
+<script src="../sonny/config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

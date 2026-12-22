@@ -3,18 +3,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let formCover="",list=[],tab="all",grid=true,editing=null,formRate=0,lastDel=null,tmr;
 const KEY="anime-log-v1";
-function load(){try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){list=[]}
- if(!list.length&&!sessionStorage.getItem("seeded")){list=[
-  {id:1,title:"Cowboy Bebop",status:"completed",year:1998,seen:26,total:26,genres:["Sci-Fi","Action"],rating:5,notes:"See you, space cowboy.",fav:true,added:3},
-  {id:2,title:"Frieren: Beyond Journey’s End",status:"watching",year:2023,seen:14,total:28,genres:["Fantasy","Drama"],rating:4.5,notes:"",fav:true,added:2},
-  {id:3,title:"Mushishi",status:"plan",year:2005,seen:0,total:26,genres:["Slice of Life","Supernatural"],rating:0,notes:"Cozy and quiet, supposedly.",fav:false,added:1}];
-  try{sessionStorage.setItem("seeded",1)}catch(e){}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){toast("Couldn’t save. Browser storage may be full, so try smaller images.")}}
+const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const wr=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+// Sync bookkeeping: a fingerprint per show (to notice edits), which shows still need sending, and deletions.
+let sigs=rd("anime-sigs",{}),dirty=new Set(rd("anime-dirty",[])),tombs=rd("anime-tombs",{}),meta=rd("anime-meta",{}),session=rd("anime.session",null);
+function h53(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+ a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+const sg=x=>h53(JSON.stringify({...x,u:0}));
+function load(){list=rd(KEY,[]);if(!Array.isArray(list))list=[]}
+function persist(){const ok=wr(KEY,list);wr("anime-sigs",sigs);wr("anime-dirty",[...dirty]);wr("anime-tombs",tombs);wr("anime-meta",meta);return ok}
+function save(){const now=Date.now(),have=new Set();
+ for(const x of list){const id=String(x.id);have.add(id);const g=sg(x);if(sigs[id]!==g){sigs[id]=g;x.u=now;dirty.add(id);delete tombs[id]}}
+ for(const id of Object.keys(sigs))if(!have.has(id)){delete sigs[id];tombs[id]=now;dirty.add(id)}
+ if(!persist())toast("Couldn’t save. Browser storage may be full, so try smaller images.");
+ if(dirty.size)schedule()}
 function hue(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h}
 function starsHTML(r,interactive,id){let h='<span class="stars"'+(interactive?' data-id="'+id+'"':'')+' aria-label="Rating '+r+' of 5">';
  for(let i=1;i<=5;i++){const w=Math.max(0,Math.min(1,r-(i-1)))*100;h+='<span class="star" data-i="'+i+'">★<span class="f" style="width:'+w+'%">★</span></span>'}return h+'</span>'}
 function fmtHours(){const eps=list.reduce((a,x)=>a+(+x.seen||0),0);return{eps,h:Math.round(eps*24/60)}}
-function render(){
+function render(skip){
  const {eps,h}=fmtHours(),rated=list.filter(x=>x.rating>0),avg=rated.length?(rated.reduce((a,x)=>a+x.rating,0)/rated.length).toFixed(1):"–";
  $("#stats").innerHTML=[[list.length,"Anime logged"],[list.filter(x=>x.status==="completed").length,"Completed"],[eps,"Episodes watched"],["~"+h+"h","Time watched"],[avg+(rated.length?" ★":""),"Average rating"]].map(s=>'<div class="stat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join("");
  const n=list.length||1;$("#bar").innerHTML=Object.keys(ST).map(k=>'<i title="'+ST[k][0]+'" style="background:'+ST[k][1]+';width:'+(list.filter(x=>x.status===k).length/n*100)+'%"></i>').join("");
@@ -36,7 +43,7 @@ function render(){
   (x.status!=="plan"?'<div class="prog"><i style="width:'+pct+'%"></i></div><div class="ep"><span>Ep '+x.seen+(x.total?' / '+x.total:'')+'</span>'+(x.status==="watching"||x.status==="hold"?'<button data-plus="'+x.id+'" aria-label="Add one episode">+1</button>':'')+'</div>':'<div class="meta" style="margin-top:8px">Waiting on your watchlist</div>')+
   '</div></article>'}).join(""):
   '<div class="empty"><b>'+(list.length?"Nothing matches":"Your log is empty")+'</b>'+(list.length?"Try a different tab or search.":"Press “Add anime” to log your first show.")+'</div>';
- save()}
+ if(skip!==1)save()}
 function toast(msg,act){$("#tmsg").textContent=msg;const t=$("#toast");t.classList.add("show");$("#tact").hidden=!act;$("#tact").onclick=()=>{act();t.classList.remove("show")};clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove("show"),4500)}
 // rating widget
 function rateFromEvent(e,el){const star=e.target.closest(".star");if(!star)return null;const r=star.getBoundingClientRect(),i=+star.dataset.i;return e.clientX-r.left<r.width/2?i-.5:i}
@@ -47,11 +54,11 @@ $("#grid").addEventListener("click",e=>{
  const st=e.target.closest(".stars");if(st){const r=rateFromEvent(e);if(r!==null){x.rating=x.rating===r?0:r;render()}return}
  if(e.target.closest("[data-edit]"))openDlg(x)});
 $("#grid").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.edit)openDlg(list.find(z=>z.id==e.target.dataset.edit))});
-$("#tabs").addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render()}});
-$("#q").oninput=render;$("#sort").onchange=render;
-$("#view").onclick=()=>{grid=!grid;$("#view").textContent=grid?"List view":"Grid view";render()};
+$("#tabs").addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render(1)}});
+$("#q").oninput=()=>render(1);$("#sort").onchange=()=>render(1);
+$("#view").onclick=()=>{grid=!grid;$("#view").textContent=grid?"List view":"Grid view";render(1)};
 $("#rand").onclick=()=>{const p=list.filter(x=>x.status==="plan");if(!p.length){toast("Add some shows to Plan to watch first");return}
- const x=p[Math.floor(Math.random()*p.length)];tab="plan";$("#q").value="";render();toast("Tonight: "+x.title);setTimeout(()=>{const el=document.querySelector('[data-id="'+x.id+'"]');if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.animate([{transform:"scale(1)"},{transform:"scale(1.08) rotate(2deg)"},{transform:"scale(1)"}],{duration:700,iterations:2})}},60);confetti(40)};
+ const x=p[Math.floor(Math.random()*p.length)];tab="plan";$("#q").value="";render(1);toast("Tonight: "+x.title);setTimeout(()=>{const el=document.querySelector('[data-id="'+x.id+'"]');if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.animate([{transform:"scale(1)"},{transform:"scale(1.08) rotate(2deg)"},{transform:"scale(1)"}],{duration:700,iterations:2})}},60);confetti(40)};
 // dialog
 const dlg=$("#dlg");$("#fStatus").innerHTML=Object.keys(ST).map(k=>'<option value="'+k+'">'+ST[k][0]+'</option>').join("");
 function setFormRate(r){formRate=r;$("#fRate").innerHTML=starsHTML(r,false)+' <small style="font-weight:500">'+(r?r+" / 5":"Not rated")+'</small>'}
@@ -125,7 +132,91 @@ function setTheme(t){document.documentElement.dataset.t=t;document.querySelector
 document.querySelectorAll(".dot").forEach(d=>d.onclick=()=>setTheme(d.dataset.t));
 // backup
 $("#exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(list,null,2)],{type:"application/json"}));a.download="anime-log.json";a.click();toast("Backup downloaded")};
-$("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;list=d.map((x,i)=>({id:x.id||Date.now()+i,title:String(x.title||"Untitled"),status:ST[x.status]?x.status:"plan",year:x.year||"",seen:+x.seen||0,total:+x.total||0,genres:Array.isArray(x.genres)?x.genres:[],rating:+x.rating||0,notes:x.notes||"",fav:!!x.fav,seasons:+x.seasons||"",cover:x.cover||"",added:x.added||i}));render();toast("Imported "+list.length+" anime")}catch(_){toast("That file isn’t a valid backup")}})};
+$("#imp").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;
+ const norm=v=>String(v||"").trim().toLowerCase(),titles=new Set(list.map(x=>norm(x.title))),ids=new Set(list.map(x=>String(x.id)));let add=0;
+ d.forEach((x,i)=>{if(!x||titles.has(norm(x.title)))return;let id=x.id||Date.now()+i;if(ids.has(String(id)))id=Date.now()*1000+i+Math.floor(Math.random()*999);
+  titles.add(norm(x.title));ids.add(String(id));add++;
+  list.push({id,title:String(x.title||"Untitled"),status:ST[x.status]?x.status:"plan",year:x.year||"",seen:+x.seen||0,total:+x.total||0,genres:Array.isArray(x.genres)?x.genres:[],rating:+x.rating||0,notes:x.notes||"",fav:!!x.fav,seasons:+x.seasons||"",cover:x.cover||"",added:x.added||Date.now()+i})});
+ render();toast(add?"Added "+add+" anime from the backup"+(d.length>add?" ("+(d.length-add)+" already in your list)":""):"Everything in that backup was already in your list")}catch(_){toast("That file isn’t a valid backup")}})};
+
+// ---- Accounts and sync: the same login as Madeleine's Angels (same server, same usernames) ----
+const API=(window.SONNY_API||"").replace(/\/+$/,"");
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+// The password never leaves this device; a slow, salted key made from it does. Must match the Angels app exactly.
+async function stretch(user,pass){const e=new TextEncoder(),k=await crypto.subtle.importKey("raw",e.encode(pass.normalize("NFKC")),"PBKDF2",false,["deriveBits"]);
+ return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:e.encode("sonny-angels:"+user.trim().toLowerCase()),iterations:400000},k,256))}
+async function call(path,body,auth=true){let r;
+ try{r=await fetch(API+path,{method:"POST",headers:{"content-type":"application/json",...(auth&&session?{authorization:"Bearer "+session.token}:{})},body:JSON.stringify(body||{})})}
+ catch(e){throw Object.assign(new Error("Can’t connect right now. Check your internet and try again."),{offline:true})}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){if(r.status===401&&auth&&session){session=null;wr("anime.session",null);drawAcct()}
+  throw Object.assign(new Error(j.error||"Something went wrong. Please try again."),{status:r.status})}
+ return j}
+const normT=v=>String(v||"").trim().toLowerCase();
+function useSession(s){const who=normT(s.user);
+ if(meta.owner&&meta.owner!==who){list=[];sigs={};dirty=new Set();tombs={};meta={}} // a different account: never mix two people's lists
+ meta.owner=who;session={token:s.token,user:s.user,face:s.face};wr("anime.session",session);persist()}
+function adoptSonny(){if(session||!API)return;const s=rd("sonny.session",null);if(s&&s.token&&s.user)useSession(s)}
+let st="",syncing=false,again=false,syncOff=false;
+function setSt(t){st=t;const e=$("#sstat");if(e)e.textContent=t}
+function schedule(){if(!session||!API||syncOff)return;clearTimeout(schedule.t);schedule.t=setTimeout(sync,1500)}
+const mk=it=>({...it.data,id:/^\d+$/.test(it.id)?+it.id:it.id,u:it.u});
+function applyRemote(items,first){let changed=false;
+ for(const it of items){const id=String(it.id),i=list.findIndex(z=>String(z.id)===id),loc=list[i];
+  if(it.del){if(loc&&(loc.u||0)<=it.u){list.splice(i,1);delete sigs[id];dirty.delete(id);changed=true}continue}
+  if(loc){if(it.u>(loc.u||0)){list[i]=mk(it);sigs[id]=sg(list[i]);dirty.delete(id);changed=true}continue}
+  if(tombs[id]&&tombs[id]>=it.u)continue;
+  if(first){const j=list.findIndex(z=>dirty.has(String(z.id))&&normT(z.title)===normT(it.data.title));
+   if(j>=0){const o=String(list[j].id);dirty.delete(o);delete sigs[o];list.splice(j,1)}} // same show added on both sides: keep the saved one
+  const x=mk(it);list.push(x);sigs[id]=sg(x);changed=true}
+ return changed}
+async function exchange(items,first){let since=meta.since||0,r=await call("/anime/sync",{since,items}),changed=applyRemote(r.items,first),now=r.now;
+ while(r.more){r=await call("/anime/sync",{since:r.cursor,items:[]});changed=applyRemote(r.items,first)||changed}
+ meta.since=Math.max(meta.since||0,now-60000);return changed}
+async function sync(){
+ if(!API||!session||syncOff)return;if(syncing){again=true;return}
+ syncing=true;setSt("Syncing…");let changed=false;
+ try{
+  let pulled=false;
+  if(!meta.synced){changed=await exchange([],true);meta.synced=1;pulled=true}
+  while(dirty.size){
+   const sent={},items=[];
+   for(const id of [...dirty].slice(0,25)){const x=list.find(z=>String(z.id)===id);
+    if(x){sent[id]=x.u;items.push({id,u:x.u,data:x})}else if(tombs[id]){sent[id]=tombs[id];items.push({id,u:tombs[id],del:1})}else dirty.delete(id)}
+   if(!items.length)continue;
+   changed=await exchange(items,false)||changed;pulled=true;
+   for(const id of Object.keys(sent)){const x=list.find(z=>String(z.id)===id);
+    if(x?x.u===sent[id]:tombs[id]===sent[id]){dirty.delete(id);if(!x)delete tombs[id]}}
+   persist()}
+  if(!pulled)changed=await exchange([],false);
+  persist();if(changed)render(1);setSt("Synced")
+ }catch(e){
+  if(e.status===404){syncOff=true;setSt("Sync isn’t switched on at the server yet")}
+  else if(e.offline){setSt("Offline. Will sync when you’re back online")}
+  else if(e.status!==401){setSt(e.message);clearTimeout(schedule.t);schedule.t=setTimeout(sync,30000)}
+  persist()
+ }finally{syncing=false;if(again){again=false;sync()}}}
+addEventListener("online",()=>sync());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync()});
+const hasFace=()=>!!(window.PublicKeyCredential&&navigator.credentials);
+function drawAcct(){const a=$("#acct");if(!API){a.innerHTML="";return}
+ a.innerHTML=session?'<span class="who">'+esc(session.user)+'</span><small id="sstat">'+esc(st||"Signed in")+'</small><button class="btn" id="out">Sign out</button>'
+  :'<small>Saved on this device only</small><button class="btn pri" id="inb">Sign in to sync</button>'}
+$("#acct").addEventListener("click",async e=>{
+ if(e.target.id==="inb"){$("#lErr").textContent="";$("#lface").hidden=!hasFace();$("#ldlg").showModal();$("#lUser").focus()}
+ if(e.target.id==="out"){const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Really sign out?";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="Sign out"}},4000);return}
+  await call("/logout",{}).catch(()=>{});session=null;wr("anime.session",null);st="";drawAcct();toast("Signed out. Your list stays on this device")}});
+function signedIn(r){useSession(r);$("#ldlg").close();drawAcct();render(1);toast("Signed in as "+r.user);sync()}
+$("#lcancel").onclick=()=>$("#ldlg").close();
+$("#ldlg").addEventListener("click",e=>{if(e.target===$("#ldlg"))$("#ldlg").close()});
+async function busyDo(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent="Signing in…";$("#lErr").textContent="";
+ try{await fn()}catch(x){$("#lErr").textContent=x.name==="NotAllowedError"?"Face ID was cancelled.":x.message||"Something went wrong."}finally{btn.disabled=false;btn.textContent=t}}
+$("#lf").addEventListener("submit",e=>{e.preventDefault();const user=$("#lUser").value.trim();
+ busyDo($("#lgo"),async()=>signedIn(await call("/login",{user,key:await stretch(user,$("#lPass").value)},false)))});
+$("#lface").onclick=e=>busyDo(e.currentTarget,async()=>{
+ const o=await call("/passkey/start",{for:"login"},false),c=await navigator.credentials.get({publicKey:{challenge:unb64(o.challenge),rpId:location.hostname,userVerification:"required",timeout:90000}});
+ signedIn(await call("/passkey/login",{id:c.id,clientData:b64(c.response.clientDataJSON),authData:b64(c.response.authenticatorData),sig:b64(c.response.signature)},false))});
 // confetti
 const cv=$("#fx"),cx=cv.getContext("2d");let parts=[],raf;
 function confetti(n=120){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;cv.width=innerWidth;cv.height=innerHeight;
@@ -135,6 +226,6 @@ function confetti(n=120){if(matchMedia("(prefers-reduced-motion:reduce)").matche
   parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.r+=.2;p.l--;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);cx.restore()});
   if(parts.length)raf=requestAnimationFrame(f);else cx.clearRect(0,0,cv.width,cv.height)})()}
 let th;try{th=localStorage.getItem("anime-theme")}catch(e){}
-setTheme(["steel","crimson","forest","ember","graphite"].includes(th)?th:"steel");load();render();
+setTheme(["steel","crimson","forest","ember","graphite"].includes(th)?th:"steel");load();adoptSonny();render();drawAcct();if(session)sync();
 
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
