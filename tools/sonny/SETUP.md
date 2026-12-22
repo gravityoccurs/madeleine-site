@@ -44,3 +44,7 @@ The anime page's "What next?" button calls `/anime/recommend`, which uses the sa
 ## Watch together
 
 The anime page's Together tab links two accounts (invite by username, the other person accepts) and shares one watch list. Each person has their own rating, and the server only lets you change yours. It adds three tables (`together_links`, `together_items`) that the Worker creates by itself. Paste the newest `worker.js` to turn it on. Unlinking keeps the shared shows saved in case you link again.
+
+## Together: recommendations, notes, taste match
+
+The Together tab also uses `/together/send` and `/together/inbox` (show suggestions to your partner), `/together/note` and `/together/notes` (per-episode notes, which the other person only receives after watching that episode, enforced by the server), and `/together/match` (compares the shows you have both rated in your own lists). New tables `together_notes` and `together_recs` are created automatically. Progress in a shared show is now per person. Paste the newest `worker.js` to turn it all on.
