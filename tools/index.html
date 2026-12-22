@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tools</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Converters, image and PDF tools, and everyday utilities that run in your browser.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tools">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bgpat" aria-hidden="true"></div>
+<div class="wrap">
+ <header class="top">
+  <a class="logo" href="#/" aria-label="Tools home"><i></i><span>Tools</span></a>
+  <label class="searchbox"><span class="sr">Search tools</span>
+   <input class="search" id="q" type="search" placeholder="Search tools" autocomplete="off" aria-label="Search tools"><kbd>/</kbd></label>
+  <div class="hactions">
+   <button class="btn sq" id="gear" type="button" aria-label="Look and feel" aria-expanded="false" title="Look and feel">⚙</button>
+  </div>
+  <div class="pop" id="set" hidden>
+   <h2>Theme</h2>
+   <div class="swatches" id="themes" role="group" aria-label="Theme">
+    <button class="dot" data-t="steel" style="--s1:#3b82f6;--s2:#22d3ee" title="Steel" aria-label="Steel theme"></button>
+    <button class="dot" data-t="crimson" style="--s1:#dc2626;--s2:#f97316" title="Crimson" aria-label="Crimson theme"></button>
+    <button class="dot" data-t="forest" style="--s1:#22a05b;--s2:#a3e635" title="Forest" aria-label="Forest theme"></button>
+    <button class="dot" data-t="ember" style="--s1:#f97316;--s2:#fbbf24" title="Ember" aria-label="Ember theme"></button>
+    <button class="dot" data-t="indigo" style="--s1:#6366f1;--s2:#a78bfa" title="Indigo" aria-label="Indigo theme"></button>
+    <button class="dot" data-t="graphite" style="--s1:#e5e7eb;--s2:#6b7280" title="Graphite" aria-label="Graphite theme"></button>
+   </div>
+   <label class="chk"><input type="checkbox" id="calm"> Calmer motion</label>
+  </div>
+ </header>
+ <main id="view" aria-live="polite"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="app.js"></script>
+<script src="t-convert.js"></script>
+<script src="t-image.js"></script>
+<script src="t-pdf.js"></script>
+<script src="t-util.js"></script>
+<script src="t-util2.js"></script>
+<script>Tools.start()</script>
+</body>
+</html>
