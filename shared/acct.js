@@ -33,7 +33,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 function collection(coll,opts={}){
  const c={coll,items:new Map(),tombs:{},meta:{},dirty:new Set(),db:null};
- let syncing=false,again=false,syncOff=false,timer=0,saveT=0;
+ const PATH=opts.path||"/store/sync";let syncing=false,again=false,syncOff=false,timer=0,saveT=0;
  const fire=()=>{try{opts.onChange&&opts.onChange()}catch(e){console.error(e)}};
  const saveMeta=()=>{clearTimeout(saveT);saveT=setTimeout(()=>tx(c.db,"meta","readwrite",s=>s.put({meta:c.meta,tombs:c.tombs,dirty:[...c.dirty]},"m")),150)};
  const dbPut=r=>tx(c.db,"items","readwrite",s=>s.put(r));
@@ -63,8 +63,8 @@ function collection(coll,opts={}){
    const r=mk(it);c.items.set(id,r);dbPut(r);changed=true}
   return changed}
  async function exchange(items,first){const bare=({id,u,...d})=>d;
-  let r=await call("/store/sync",{coll,since:c.meta.since||0,items}),changed=apply(r.items,first),now=r.now;
-  while(r.more){r=await call("/store/sync",{coll,since:r.cursor,items:[]});changed=apply(r.items,first)||changed}
+  let r=await call(PATH,{coll,since:c.meta.since||0,items}),changed=apply(r.items,first),now=r.now;
+  while(r.more){r=await call(PATH,{coll,since:r.cursor,items:[]});changed=apply(r.items,first)||changed}
   c.meta.since=Math.max(c.meta.since||0,now-60000);return changed}
  c.sync=async()=>{
   if(!API||!session||syncOff)return;await c.ready;if(syncing){again=true;return}
@@ -81,7 +81,8 @@ function collection(coll,opts={}){
    if(!pulled)changed=await exchange([],false);
    saveMeta();if(changed)fire();setStatus("Synced")
   }catch(e){
-   if(e.status===404){syncOff=true;setStatus("Saving to your account isn’t switched on at the server yet. Everything is safe on this device.")}
+   if(e.status===403&&opts.shared){syncOff=true;setStatus("Link up with your person to share this. Everything is safe on this device.");try{opts.onUnlinked&&opts.onUnlinked()}catch{}}
+   else if(e.status===404){syncOff=true;setStatus("Saving to your account isn’t switched on at the server yet. Everything is safe on this device.")}
    else if(e.offline)setStatus("Offline. Will sync when you’re back online");
    else if(e.status!==401){setStatus(e.message);clearTimeout(timer);timer=setTimeout(c.sync,30000)}
    saveMeta()
