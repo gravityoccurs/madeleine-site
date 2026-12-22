@@ -40,3 +40,7 @@ Like the anime sync, this needs the updated `tools/sonny/worker.js` pasted into 
 ## Anime recommendations
 
 The anime page's "What next?" button calls `/anime/recommend`, which uses the same `ANTHROPIC_API_KEY` secret. Optional settings: `ANIME_REC_PER_DAY` (default 30) and `ANIME_MODEL` (falls back to `MODEL`). Paste the newest `worker.js` for this and for syncing lists and streak days.
+
+## Watch together
+
+The anime page's Together tab links two accounts (invite by username, the other person accepts) and shares one watch list. Each person has their own rating, and the server only lets you change yours. It adds three tables (`together_links`, `together_items`) that the Worker creates by itself. Paste the newest `worker.js` to turn it on. Unlinking keeps the shared shows saved in case you link again.
