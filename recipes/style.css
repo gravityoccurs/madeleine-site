@@ -123,3 +123,4 @@ body.cooking{overflow:hidden}
 .err{color:var(--bad,#ff7b7b);font-size:14px;min-height:1.2em;margin:8px 0 0}
 .ocdlg{max-height:92vh;overflow:auto}
 @media print{.top,#acct,.dbar,.actrow,.rate,#myn{display:none!important}}
+.tour h2{margin-bottom:10px}.tour p,.tour li{font-size:17px;line-height:1.45}.tour p{margin:8px 0}.tour ol,.tour ul{padding-left:22px;display:grid;gap:8px}

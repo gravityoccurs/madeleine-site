@@ -31,6 +31,7 @@
   <div class="hactions">
    <button class="btn pri" id="add" type="button">+ Add recipe</button>
    <a class="btn" id="shopb" href="#/shop">Shopping <em id="shopn" hidden></em></a>
+   <button class="btn sq" id="help" type="button" aria-label="How to use" title="How to use">?</button>
    <button class="btn sq" id="gear" type="button" aria-label="Settings" aria-expanded="false" title="Settings">⚙︎</button>
   </div>
   <div class="pop" id="set" hidden>
@@ -119,6 +120,18 @@
   <p class="err" id="eErr" role="alert"></p>
   <div class="acts"><button type="button" class="btn danger" id="eDel" hidden>Delete</button><button type="button" class="btn" id="eX">Cancel</button><button class="btn pri" id="eSave">Save</button></div>
  </form>
+</dialog>
+<dialog class="ocdlg wide" id="dHelp" aria-label="How to use Recipes">
+ <div class="tour">
+  <section><h2>Welcome to your recipe box</h2><p>Save the recipes you like and cook from them on your phone. This takes about a minute.</p><p>You can see this again any time with the <b>?</b> button.</p></section>
+  <section hidden><h2>1. Put it on your Home Screen</h2><ol><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p>From now on, open it from that icon.</p></section>
+  <section hidden><h2>2. Make your account</h2><ol><li>Tap <b>Sign in to sync</b> near the top.</li><li>Tap <b>Create an account</b>.</li><li>Pick a username and a password (8 or more characters).</li><li>Type the invite code you were given.</li></ol><p>Your recipes are private to your account.</p></section>
+  <section hidden><h2>3. Save a recipe you found online</h2><ol><li>Copy the recipe’s link.</li><li>Tap <b>+ Add recipe</b> and paste the link in the first box.</li><li>Tap <b>Copy prompt for Gemini</b>.</li><li>Open <b>Gemini</b>, paste, and send.</li><li>Copy Gemini’s whole answer.</li><li>Come back, paste it in the box under step 3, and tap <b>Save recipe</b>.</li></ol><p>Check the amounts against the original. Gemini can make mistakes.</p></section>
+  <section hidden><h2>4. Turn on the timer buttons</h2><p>You only do this once, on an iPhone.</p><ol><li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li><li>Rename it to exactly <b>Recipe Timer</b>.</li><li>Add the <b>Start Timer</b> action.</li><li>Tap and hold the number and choose <b>Shortcut Input</b>.</li><li>Change the unit to <b>seconds</b>, then tap <b>Done</b>.</li></ol></section>
+  <section hidden><h2>5. Cook</h2><ul><li>Tap a recipe to open it.</li><li>Tap ingredients or steps to check them off.</li><li>Tap a <b>⏱</b> button to start a timer.</li><li>Use cook mode to see one big step at a time.</li></ul></section>
+ </div>
+ <p class="mute" id="hN" role="status"></p>
+ <div class="acts"><button class="btn" id="hX" type="button">Close</button><button class="btn" id="hB" type="button">Back</button><button class="btn pri" id="hF" type="button">Next</button></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 

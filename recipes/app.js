@@ -184,6 +184,15 @@ $("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-act]");i
  if(b.dataset.act==="fav"){const id=b.closest(".rc").dataset.id,x=col.get(id);col.patch(id,{fav:x.fav?0:1})}});
 $("#add").onclick=openAdd;
 
+// ---------- how to use ----------
+let page=0;
+function tour(n){const s=$$("#dHelp section");page=Math.max(0,Math.min(n,s.length-1));s.forEach((x,i)=>x.hidden=i!==page);$("#hB").hidden=!page;$("#hF").textContent=page===s.length-1?"Done":"Next";$("#hN").textContent="Page "+(page+1)+" of "+s.length;$("#dHelp").scrollTop=0}
+const openTour=()=>{tour(0);Acct.wr("rec-tour",1);$("#dHelp").showModal()};
+$("#help").onclick=openTour;$("#hX").onclick=()=>$("#dHelp").close();$("#hB").onclick=()=>tour(page-1);
+$("#hF").onclick=()=>page===$$("#dHelp section").length-1?$("#dHelp").close():tour(page+1);
+// First visit with an empty box: show it once.
+col.ready.then(()=>{if(!col.all().length&&!Acct.rd("rec-tour",0))openTour()});
+
 // ---------- routing ----------
 function show(v){if(view==="list"&&v!=="list")listScroll=scrollY;view=v;$("#listv").hidden=v!=="list";$("#detail").hidden=v!=="detail";$("#shopv").hidden=v!=="shop"}
 function route(){const h=location.hash;let m;
