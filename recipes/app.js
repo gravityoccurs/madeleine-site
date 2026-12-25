@@ -241,7 +241,11 @@ $("#detail").addEventListener("change",e=>{const x=col.get(cur.id);if(!x)return;
 
 // ---------- timers ----------
 let timers=[],tint=0,actx=null;
-function startTimer(label,s){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch{}
+// On iPhone and iPad the button hands off to the Clock app through a Shortcut named "Recipe Timer" (input: seconds).
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function startTimer(label,s){
+ if(IOS){location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Recipe Timer")+"&input=text&text="+Math.round(s);return}
+ try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch{}
  timers.push({id:Date.now()+Math.random(),label,end:Date.now()+s*1000,done:false});drawTimers();if(!tint)tint=setInterval(tickT,500);toast("Timer started: "+label)}
 function beep(n=3){try{if(!actx)return;for(let k=0;k<n;k++){const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+k*.45;o.connect(g);g.connect(actx.destination);o.frequency.value=880;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.35,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.35);o.start(t0);o.stop(t0+.4)}}catch{}}
 function tickT(){for(const t of timers)if(!t.done&&Date.now()>=t.end){t.done=true;toast(t.label+" timer is done");try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}beep()}
