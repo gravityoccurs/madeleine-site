@@ -72,7 +72,7 @@ const SUBRULES=`Substitution rules:
 - Give the substitute's own "amount" for the whole recipe, adjusted if it isn't a 1 to 1 swap. "amount" must be a plain number (0.5, not 1/2), or null if there is none.
 - "unit" is one word, lowercase and singular (cup, tbsp, tsp, oz, lb). Use "" if there is none.
 - "note" is one short sentence on how it changes the dish or what to do differently.`;
-const PROMPT=what=>`Write me a recipe for ${what||"[DESCRIBE THE DISH OR WHAT I WANT]"}.
+const PROMPT=what=>`${/https?:\/\//i.test(what)?"Open this link and give me the recipe on that page, keeping its amounts and steps. If you can't open it, say so instead of guessing: "+what:"Write me a recipe for "+(what||"[DESCRIBE THE DISH OR WHAT I WANT]")}.
 
 Use American English, US measurements (cups, tablespoons, teaspoons, ounces, pounds), and Fahrenheit.
 

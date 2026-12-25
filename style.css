@@ -21,7 +21,7 @@
 }
 
 body {
-    background-image: url('bg.png');
+    background-image: url('bg-web.jpg');
     background-repeat: repeat;
     background-position: top left;
     background-color: #fff0f3; /* Soft pastel pink backup if image takes a second to load */
