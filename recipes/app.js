@@ -72,7 +72,7 @@ const SUBRULES=`Substitution rules:
 - Give the substitute's own "amount" for the whole recipe, adjusted if it isn't a 1 to 1 swap. "amount" must be a plain number (0.5, not 1/2), or null if there is none.
 - "unit" is one word, lowercase and singular (cup, tbsp, tsp, oz, lb). Use "" if there is none.
 - "note" is one short sentence on how it changes the dish or what to do differently.`;
-const PROMPT=what=>`Write me a recipe for ${what||"[DESCRIBE THE DISH OR WHAT I WANT]"}.
+const PROMPT=what=>`${/https?:\/\//i.test(what)?"Open this link and give me the recipe on that page, keeping its amounts and steps. If you can't open it, say so instead of guessing: "+what:"Write me a recipe for "+(what||"[DESCRIBE THE DISH OR WHAT I WANT]")}.
 
 Use American English, US measurements (cups, tablespoons, teaspoons, ounces, pounds), and Fahrenheit.
 
@@ -183,6 +183,15 @@ $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;if(b.dataset.act==="add")return openAdd();
  if(b.dataset.act==="fav"){const id=b.closest(".rc").dataset.id,x=col.get(id);col.patch(id,{fav:x.fav?0:1})}});
 $("#add").onclick=openAdd;
+
+// ---------- how to use ----------
+let page=0;
+function tour(n){const s=$$("#dHelp section");page=Math.max(0,Math.min(n,s.length-1));s.forEach((x,i)=>x.hidden=i!==page);$("#hB").hidden=!page;$("#hF").textContent=page===s.length-1?"Done":"Next";$("#hN").textContent="Page "+(page+1)+" of "+s.length;$("#dHelp").scrollTop=0}
+const openTour=()=>{tour(0);Acct.wr("rec-tour",1);$("#dHelp").showModal()};
+$("#help").onclick=openTour;$("#hX").onclick=()=>$("#dHelp").close();$("#hB").onclick=()=>tour(page-1);
+$("#hF").onclick=()=>page===$$("#dHelp section").length-1?$("#dHelp").close():tour(page+1);
+// First visit with an empty box: show it once.
+col.ready.then(()=>{if(!col.all().length&&!Acct.rd("rec-tour",0))openTour()});
 
 // ---------- routing ----------
 function show(v){if(view==="list"&&v!=="list")listScroll=scrollY;view=v;$("#listv").hidden=v!=="list";$("#detail").hidden=v!=="detail";$("#shopv").hidden=v!=="shop"}

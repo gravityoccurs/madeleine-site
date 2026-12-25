@@ -94,8 +94,9 @@ function collection(coll,opts={}){
 const hasFace=()=>!!(window.PublicKeyCredential&&navigator.credentials);
 let dlg=null;
 const css=`
- .ocdlg{border:1px solid var(--edge,rgba(255,255,255,.24));border-radius:28px;padding:22px;width:min(380px,92vw);color:var(--ink,#fff);background:rgba(24,28,40,.78);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 30px 70px -20px rgba(0,0,0,.8)}
- .ocdlg::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+ .ocdlg{border:1px solid var(--edge,rgba(255,255,255,.24));border-radius:28px;padding:22px;width:min(380px,92vw);color:var(--ink,#fff);background:#181c28;box-shadow:0 30px 70px -20px rgba(0,0,0,.8)}
+ .ocdlg::backdrop{background:rgba(0,0,0,.65)}
+ .ocdlg #ocf label[hidden]{display:none}
  .ocdlg h2{margin:0 0 4px;font:800 22px/1.2 var(--f,system-ui);letter-spacing:-.03em}.ocdlg p{margin:0 0 14px;color:var(--mute,#aab);font-size:14px}
  .ocdlg #ocf{display:flex;flex-direction:column;gap:12px}.ocdlg #ocf label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mute,#aab)}
  .ocdlg .err{color:var(--bad,#ff7b7b);font-size:14px;min-height:1.2em}.ocdlg .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -104,19 +105,22 @@ const css=`
 {const st=document.createElement("style");st.textContent=css;document.head.append(st)}
 function buildDialog(){
  dlg=document.createElement("dialog");dlg.className="ocdlg";dlg.setAttribute("aria-label","Sign in");
- dlg.innerHTML='<h2>Sign in</h2><p>Same login as your other apps. Your data stays on this device either way; signing in keeps your phone and computer in sync.</p><form id="ocf"><label>Username<input type="text" id="ocU" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Password<input type="password" id="ocP" autocomplete="current-password" required></label><div class="err" id="ocE" role="alert"></div><div class="acts"><button type="button" class="btn" id="ocX">Cancel</button><button type="button" class="btn" id="ocFace" hidden>Use Face ID</button><button class="btn pri" id="ocGo">Sign in</button></div></form>';
+ dlg.innerHTML='<h2>Sign in</h2><p>One login works for all the apps here. Your data stays on this device either way; signing in keeps your phone and computer in sync.</p><form id="ocf"><label>Username<input type="text" id="ocU" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Password<input type="password" id="ocP" autocomplete="current-password" required></label><label id="ocCodeL" hidden>Invite code<input type="text" id="ocCode" autocapitalize="none" autocomplete="off" spellcheck="false"></label><div class="err" id="ocE" role="alert"></div><div class="acts"><button type="button" class="btn" id="ocX">Cancel</button><button type="button" class="btn" id="ocFace" hidden>Use Face ID</button><button class="btn pri" id="ocGo">Sign in</button></div><button type="button" class="btn sm" id="ocNew">Create an account</button></form>';
  document.body.append(dlg);
  const $=s=>dlg.querySelector(s);
  $("#ocX").onclick=()=>dlg.close();dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
- const busy=async(btn,fn)=>{const t=btn.textContent;btn.disabled=true;btn.textContent="Signing in…";$("#ocE").textContent="";
+ const busy=async(btn,fn)=>{const t=btn.textContent;btn.disabled=true;btn.textContent="One moment…";$("#ocE").textContent="";
   try{await fn()}catch(x){$("#ocE").textContent=x.name==="NotAllowedError"?"Face ID was cancelled.":x.message||"Something went wrong."}finally{btn.disabled=false;btn.textContent=t}};
  const done=r=>{session={token:r.token,user:r.user,face:r.face};wr(app+".session",session);if(!rd("sonny.session",null))wr("sonny.session",session);dlg.close();$("#ocP").value="";cols.forEach(c=>{c.reset();c.sync()});tell();api.onSignIn&&api.onSignIn()};
- $("#ocf").addEventListener("submit",e=>{e.preventDefault();const user=$("#ocU").value.trim();busy($("#ocGo"),async()=>done(await call("/login",{user,key:await stretch(user,$("#ocP").value)},false)))});
+ $("#ocNew").onclick=()=>setMode(!dlg.dataset.up);
+ $("#ocf").addEventListener("submit",e=>{e.preventDefault();const user=$("#ocU").value.trim(),up=!!dlg.dataset.up;busy($("#ocGo"),async()=>done(await call(up?"/signup":"/login",{user,key:await stretch(user,$("#ocP").value),...(up?{code:$("#ocCode").value.trim()}:{})},false)))});
  $("#ocFace").onclick=e=>busy(e.currentTarget,async()=>{
   const o=await call("/passkey/start",{for:"login"},false),c=await navigator.credentials.get({publicKey:{challenge:unb64(o.challenge),rpId:location.hostname,userVerification:"required",timeout:90000}});
   done(await call("/passkey/login",{id:c.id,clientData:b64(c.response.clientDataJSON),authData:b64(c.response.authenticatorData),sig:b64(c.response.signature)},false))});
 }
-function openLogin(){if(!dlg)buildDialog();dlg.querySelector("#ocE").textContent="";dlg.querySelector("#ocFace").hidden=!hasFace();dlg.showModal();dlg.querySelector("#ocU").focus()}
+function setMode(up){const $=s=>dlg.querySelector(s);dlg.dataset.up=up?"1":"";$("h2").textContent=up?"Create an account":"Sign in";$("#ocGo").textContent=up?"Create account":"Sign in";$("#ocNew").textContent=up?"I already have an account":"Create an account";
+ $("#ocCodeL").hidden=!up;$("#ocCode").required=up;const p=$("#ocP");p.autocomplete=up?"new-password":"current-password";up?p.minLength=8:p.removeAttribute("minlength");$("#ocFace").hidden=up||!hasFace();$("#ocE").textContent=""}
+function openLogin(){if(!dlg)buildDialog();setMode(false);dlg.querySelector("#ocE").textContent="";dlg.querySelector("#ocFace").hidden=!hasFace();dlg.showModal();dlg.querySelector("#ocU").focus()}
 
 const api={API,collection,call,esc,rd,wr,newId,
  init(name){app=name;adopt()},
