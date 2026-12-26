@@ -67,7 +67,8 @@ async function load(k, dir) {
 
 const dir = process.argv[2];
 const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { series: [] };
-// Optional last value in an overrides entry: a number (left-right position) or { lucky, box, pos }.
+// Optional last value in an overrides entry: a number (left-right position) or { lucky, box, pos, was }.
+// was = the name a figure had before a rename, so its id (and saved collections) stay the same.
 // box = [center x, top y, width, picture width/height] cuts one figure out of a group picture.
 function extra(o) {
   if (typeof o === 'number') o = { pos: o };
@@ -77,7 +78,7 @@ function extra(o) {
   if (o?.box) { const [cx, top, w, a] = o.box, r = n => Math.round(n * 10) / 10, left = Math.min(1 - w, Math.max(0, cx - w / 2)); out.box = [r(-left / w * 100), r(-top / (w * 1.25 * a) * 100), r(100 / w)]; }
   return out;
 }
-const rare = (id, name, img, o) => { const e = extra(o); return { id: `secret:${id}:${slug(name)}`, name, img: img || '', th: '', ...(e.lucky ? {} : { secret: 1 }), ...e }; };
+const rare = (id, name, img, o) => { const e = extra(o); return { id: `secret:${id}:${slug(o?.was || name)}`, name, img: img || '', th: '', ...(e.lucky ? {} : { secret: 1 }), ...e }; };
 const fresh = [];
 for (const cat of Object.keys(PAGES)) {
   const found = parse(await load(cat, dir));
