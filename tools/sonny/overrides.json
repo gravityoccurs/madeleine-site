@@ -1,7 +1,7 @@
 {
  "seriesNames": {
   "HIPPERS Harverst Series": "HIPPERS Harvest Series",
-  "HIPPERS": "HIPPERS Series",
+  "HIPPERS": "HIPPERS Animal Series",
   "Circus Series -Join the Circus Editon-": "Circus Series: Join the Circus",
   "NewYork Series": "New York Series",
   "Sonny Angel Cat Christmas Series": "Cat Christmas Series",
@@ -94,11 +94,11 @@
    ],
    [
     "Red Bear",
-    ""
+    "2025/11/advent_calendar_19.png"
    ],
    [
     "Red Robby Angel",
-    ""
+    "2025/11/advent_calendar_20.png"
    ]
   ],
   "Santa's Little Helper Series": [
@@ -134,11 +134,11 @@
   "I Love Rainy Day Series": [
    [
     "Raincoat Rabbit",
-    ""
+    "https://cdn.shopify.com/s/files/1/0082/3168/2103/files/img_products_iloverainyday_12.png?v=1745901673"
    ],
    [
     "Raincoat Robby Angel",
-    ""
+    "https://cdn.shopify.com/s/files/1/0082/3168/2103/files/img_products_iloverainyday_13.png?v=1745901673"
    ]
   ],
   "Cherry Blossom: Hanami Edition": [
@@ -175,6 +175,27 @@
    [
     "Bull Terrier Robby Angel",
     "2024/09/img_dog_time_21.png"
+   ],
+   [
+    "Lucky Pomeranian Blue",
+    "2024/09/img_dog_time_16.png",
+    {
+     "lucky": 1
+    }
+   ],
+   [
+    "Lucky Pomeranian Orange",
+    "2024/09/img_dog_time_17.png",
+    {
+     "lucky": 1
+    }
+   ],
+   [
+    "Lucky Pomeranian Pink",
+    "2024/09/img_dog_time_18.png",
+    {
+     "lucky": 1
+    }
    ]
   ],
   "Dinosaur Series": [
@@ -200,15 +221,39 @@
   "Gifts of Love Series": [
    [
     "Love Red Rabbit",
-    ""
+    "2024/01/img_gifts_of_love_10.png",
+    {
+     "box": [
+      0.264,
+      0.1,
+      0.25,
+      2
+     ]
+    }
    ],
    [
     "Love Pink Rabbit",
-    ""
+    "2024/01/img_gifts_of_love_10.png",
+    {
+     "box": [
+      0.49,
+      0.1,
+      0.25,
+      2
+     ]
+    }
    ],
    [
     "Love Lop Ear Rabbit",
-    ""
+    "2024/01/img_gifts_of_love_10.png",
+    {
+     "box": [
+      0.74,
+      0.1,
+      0.25,
+      2
+     ]
+    }
    ],
    [
     "Chocolate Robby Angel",
@@ -248,11 +293,71 @@
   "Japanese Good Luck": [
    [
     "Golden Lucky Cat",
-    ""
+    "2023/07/img_japanese_good_luck_05.png"
    ],
    [
     "Daruma Robby Angel",
-    ""
+    "2023/07/img_japanese_good_luck_05.png",
+    {
+     "box": [
+      0.745,
+      0.02,
+      0.38,
+      2
+     ]
+    }
+   ],
+   [
+    "Lucky Daruma: Victory",
+    "2023/07/img_japanese_good_luck_07.png",
+    {
+     "lucky": 1,
+     "box": [
+      0.32,
+      0.12,
+      0.3,
+      2
+     ]
+    }
+   ],
+   [
+    "Lucky Daruma: Great Blessing",
+    "2023/07/img_japanese_good_luck_07.png",
+    {
+     "lucky": 1,
+     "box": [
+      0.86,
+      0.12,
+      0.3,
+      2
+     ]
+    }
+   ],
+   [
+    "Lucky Daruma: Love",
+    "2023/07/img_japanese_good_luck_08.png",
+    {
+     "lucky": 1,
+     "box": [
+      0.32,
+      0.12,
+      0.3,
+      2
+     ]
+    }
+   ],
+   [
+    "Lucky Daruma: Good Luck",
+    "2023/07/img_japanese_good_luck_08.png",
+    {
+     "lucky": 1,
+     "box": [
+      0.8,
+      0.12,
+      0.3,
+      2
+     ]
+    }
    ]
   ],
   "Cat Life Series": [
@@ -263,6 +368,27 @@
    [
     "Happy Pink Robby Angel",
     "2023/05/img_cat-life_20.png"
+   ],
+   [
+    "Lucky Orange",
+    "2023/05/img_cat-life_15.png",
+    {
+     "lucky": 1
+    }
+   ],
+   [
+    "Lucky Pink",
+    "2023/05/img_cat-life_16.png",
+    {
+     "lucky": 1
+    }
+   ],
+   [
+    "Lucky Purple",
+    "2023/05/img_cat-life_17.png",
+    {
+     "lucky": 1
+    }
    ]
   ],
   "Hello Jeju Series": [
@@ -274,6 +400,1850 @@
     "Dolhareubang Robby",
     "2022/09/img_hellojeju_11.png"
    ]
+  ],
+  "Animal Series 1": [
+   [
+    "Chipmunk",
+    ""
+   ],
+   [
+    "Robby Angel (Green)",
+    ""
+   ]
+  ],
+  "Animal Series 2": [
+   [
+    "Kappa",
+    ""
+   ],
+   [
+    "Robby Angel (Pink)",
+    ""
+   ]
+  ],
+  "Animal Series 3": [
+   [
+    "Unicorn",
+    ""
+   ],
+   [
+    "Robby Angel (Orange)",
+    ""
+   ]
+  ],
+  "Animal Series 4": [
+   [
+    "Dragon",
+    ""
+   ],
+   [
+    "Robby Angel (Light Blue)",
+    ""
+   ]
+  ],
+  "Marine Series": [
+   [
+    "Turtle",
+    ""
+   ],
+   [
+    "Robby Angel (Blue)",
+    ""
+   ]
+  ],
+  "Flower Series": [
+   [
+    "Bee",
+    ""
+   ],
+   [
+    "Robby Angel (Purple)",
+    ""
+   ]
+  ],
+  "Fruit Series": [
+   [
+    "Seed Leaf",
+    ""
+   ],
+   [
+    "Robby Angel (Yellow)",
+    ""
+   ]
+  ],
+  "Vegetable Series": [
+   [
+    "Shiitake Mushroom",
+    ""
+   ],
+   [
+    "Robby Angel (Teal)",
+    ""
+   ]
+  ],
+  "Sweets Series": [
+   [
+    "Pastry Chef",
+    ""
+   ],
+   [
+    "Robby Angel (Pink)",
+    ""
+   ]
+  ],
+  "Animal Series 1 (until 2018)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Animal Series 2 (until 2018)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Animal Series 3 (until 2018)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Animal Series 4 (until 2018)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Sweets Series (until 2018)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Marine Series (until 2019)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Vegetable Series (until 2019)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Fruit Series (until 2019)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Flower Series (until 2019)": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Ladurée Pâtisserie Collection": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Animal Series ver.3 Special Color": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Okinawa Series": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Afternoon Tea Series": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ]
+  ],
+  "Love the Music Series": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ]
+  ],
+  "Refreshing Cold Drinks": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ]
+  ],
+  "Harvest Series": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ]
+  ],
+  "Creatures Series": [
+   [
+    "Secret Sonny Angel",
+    ""
+   ]
+  ],
+  "HIPPERS Animal Series": [
+   [
+    "Unicorn",
+    ""
+   ]
+  ],
+  "HIPPERS Harvest Series": [
+   [
+    "Seed Leaf",
+    ""
+   ]
+  ],
+  "HIPPERS Dreaming Series": [
+   [
+    "Unicorn",
+    ""
+   ]
+  ],
+  "HIPPERS Looking Back Series": [
+   [
+    "Squirrel",
+    ""
+   ]
+  ],
+  "Christmas Ornament Series 2022": [
+   [
+    "Blue Bear",
+    ""
+   ],
+   [
+    "Pink Bear",
+    ""
+   ],
+   [
+    "Rabbit",
+    ""
+   ],
+   [
+    "Ornament Robby Angel",
+    ""
+   ]
+  ],
+  "Dreaming Christmas": [
+   [
+    "Mouse",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Christmas Presents from Sonny Angel": [
+   [
+    "Angel",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Christmas Series": [
+   [
+    "Yarn Ball",
+    ""
+   ],
+   [
+    "Wool Robby Angel",
+    ""
+   ]
+  ],
+  "Christmas Series 2018": [
+   [
+    "Classic Santa",
+    ""
+   ],
+   [
+    "Classic Reindeer",
+    ""
+   ],
+   [
+    "Pearl White Robby Angel",
+    ""
+   ]
+  ],
+  "Christmas Series 2017": [
+   [
+    "Wooden Doll Santa",
+    ""
+   ],
+   [
+    "Wooden Doll Reindeer",
+    ""
+   ],
+   [
+    "Pierrot Robby Angel",
+    ""
+   ]
+  ],
+  "Christmas Series 2016": [
+   [
+    "Teal Santa Claus",
+    ""
+   ],
+   [
+    "Secret Reindeer",
+    ""
+   ],
+   [
+    "Gingerbread Robby Angel",
+    ""
+   ]
+  ],
+  "Message of Love": [
+   [
+    "Unicorn",
+    ""
+   ],
+   [
+    "Pink Heart Robby Angel",
+    ""
+   ]
+  ],
+  "Valentine Series": [
+   [
+    "Poodle",
+    ""
+   ],
+   [
+    "Hot Pink Robby Angel",
+    ""
+   ]
+  ],
+  "Valentine's Day Series": [
+   [
+    "Secret Rabbit",
+    ""
+   ],
+   [
+    "Chocolate Robby Angel",
+    ""
+   ]
+  ],
+  "Valentine's Day Series 2018": [
+   [
+    "Rose Bouquet",
+    ""
+   ],
+   [
+    "Single Rose",
+    ""
+   ],
+   [
+    "Rose Robby Angel",
+    ""
+   ]
+  ],
+  "Valentine's Day Series 2017": [
+   [
+    "Pink Cat",
+    ""
+   ],
+   [
+    "White Bear",
+    ""
+   ],
+   [
+    "Lavender Robby Angel",
+    ""
+   ]
+  ],
+  "Halloween Series": [
+   [
+    "Pumpkin Rabbit (Orange)",
+    ""
+   ],
+   [
+    "Pumpkin Rabbit (Pink)",
+    ""
+   ],
+   [
+    "Pumpkin Rabbit (Purple)",
+    ""
+   ],
+   [
+    "Pumpkin Rabbit (Teal)",
+    ""
+   ],
+   [
+    "Pumpkin Robby Angel (Orange)",
+    ""
+   ],
+   [
+    "Pumpkin Robby Angel (Pink)",
+    ""
+   ],
+   [
+    "Pumpkin Robby Angel (Purple)",
+    ""
+   ],
+   [
+    "Pumpkin Robby Angel (Teal)",
+    ""
+   ]
+  ],
+  "Summer Series": [
+   [
+    "Sailor",
+    ""
+   ],
+   [
+    "Ocean Robby Angel",
+    ""
+   ]
+  ],
+  "Summer Vacation Series 2017": [
+   [
+    "Surfer",
+    ""
+   ],
+   [
+    "Tan Robby Angel",
+    ""
+   ]
+  ],
+  "Flower Gift": [
+   [
+    "Sunflower Lion Rainbow",
+    "2023/02/sa_flower_gift_10.png"
+   ],
+   [
+    "Robby Lion Rainbow",
+    "2023/02/sa_flower_gift_11.png"
+   ]
+  ],
+  "Circus Series: Join the Circus": [
+   [
+    "Merry-Go-Round Lop Ear Bunny",
+    ""
+   ],
+   [
+    "Clown on Stilts Robby Angel",
+    ""
+   ]
+  ],
+  "Circus Series": [
+   [
+    "Magician Rabbit",
+    ""
+   ],
+   [
+    "Clown Robby Angel",
+    ""
+   ]
+  ],
+  "Bug's World": [
+   [
+    "Bumblebee",
+    "2022/04/SA_bugsworld_banner_sahp_10.jpg"
+   ],
+   [
+    "Bumblebee Robby Angel",
+    "2022/04/SA_bugsworld_banner_sahp_11.jpg"
+   ]
+  ],
+  "Enjoy the Moment Series": [
+   [
+    "Friendship Robby Angel",
+    ""
+   ]
+  ],
+  "Cherry Blossom: Peaceful Spring": [
+   [
+    "Cherry",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Cherry Blossom: Night Version": [
+   [
+    "Cherry",
+    ""
+   ],
+   [
+    "Cherry Blossom Robby Angel",
+    ""
+   ]
+  ],
+  "Cherry Blossom Series": [
+   [
+    "Cherry",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Birthday Gift: Bear": [
+   [
+    "White Bear with Balloon",
+    ""
+   ],
+   [
+    "Birthday Balloon Robby Angel",
+    ""
+   ]
+  ],
+  "Birthday Gift": [
+   [
+    "Rainbow Cake",
+    ""
+   ]
+  ],
+  "The Sonny Angel Town Musicians": [
+   [
+    "Pink Squirrel Doll",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
+  ],
+  "Sky Color Series 2020": [
+   [
+    "Aurora",
+    ""
+   ],
+   [
+    "Meteor Robby Angel",
+    ""
+   ]
+  ],
+  "Sky Color Series (Other)": [
+   [
+    "Aurora",
+    ""
+   ],
+   [
+    "Meteor Robby Angel",
+    ""
+   ]
+  ],
+  "Space Adventure Series": [
+   [
+    "UFO",
+    ""
+   ],
+   [
+    "Alien Robby Angel",
+    ""
+   ]
+  ],
+  "In Wonderland Series": [
+   [
+    "Humpty Dumpty",
+    ""
+   ],
+   [
+    "Drink Me Robby Angel",
+    ""
+   ]
+  ],
+  "Cactus Series": [
+   [
+    "Special Monkey",
+    ""
+   ],
+   [
+    "Special Mouse",
+    ""
+   ],
+   [
+    "Special Parrot",
+    ""
+   ],
+   [
+    "Special Rabbit",
+    ""
+   ],
+   [
+    "Green Cactus Robby Angel",
+    ""
+   ]
+  ],
+  "15th Anniversary Cake": [
+   [
+    "Rabbit Cake",
+    ""
+   ]
+  ],
+  "New York Series": [
+   [
+    "Little Taurus",
+    ""
+   ],
+   [
+    "Big Apple Robby Angel",
+    ""
+   ]
+  ],
+  "Seoul Series": [
+   [
+    "Strawberry",
+    ""
+   ],
+   [
+    "Robby Angel",
+    ""
+   ]
   ]
- }
+ },
+ "seriesIds": {
+  "HIPPERS Animal Series": "hippers-series"
+ },
+ "namesByImage": {
+  "SA_512_01": "Pink Cap, Yellow Shirt",
+  "SA_513_01": "Aqua Cap, Aqua Shirt",
+  "SA_514_01": "Pink Cap, Pink Shirt",
+  "SA_515_01": "Yellow Cap, Orange Shirt",
+  "SA_516_01": "Green Cap, Sunny Shirt",
+  "SA_517_01": "Blue Cap, Blue Shirt",
+  "SA_518_01": "Palm Tree Swim Trunks",
+  "SA_519_01": "Purple Swim Trunks",
+  "SA_520_01": "Blue Fish Swim Trunks",
+  "SA_521_01": "Green Swim Trunks",
+  "SA_522_01": "Yellow Swim Trunks",
+  "SA_523_01": "Watermelon Swim Trunks",
+  "SA_526_01": "Pink Whale",
+  "SA_527_01": "Blue Whale",
+  "SA_528_01": "Orange Whale",
+  "SA_529_01": "Light Blue Whale",
+  "SA_530_01": "Yellow Whale",
+  "SA_531_01": "Mint Whale",
+  "SA_532_01": "Pink Penguin",
+  "SA_533_01": "White Penguin",
+  "SA_534_01": "Purple Penguin",
+  "SA_535_01": "Green Penguin",
+  "SA_536_01": "Blue Penguin, Bubble Trunks",
+  "SA_537_01": "Aqua Penguin, Fish Trunks"
+ },
+ "extraSeries": [
+  {
+   "name": "Chinoiserie Series",
+   "cat": "limited",
+   "year": 2020,
+   "figs": [
+    [
+     "Porcelain Monkey",
+     "2020/10/img_chinoiserie_2020_01.png",
+     {
+      "box": [
+       0.089,
+       0.61,
+       0.16,
+       1
+      ]
+     }
+    ],
+    [
+     "Kite Cockerel",
+     "2020/10/img_chinoiserie_2020_01.png",
+     {
+      "box": [
+       0.246,
+       0.61,
+       0.16,
+       1
+      ]
+     }
+    ],
+    [
+     "Tiger-like Cap",
+     "2020/10/img_chinoiserie_2020_01.png",
+     {
+      "box": [
+       0.409,
+       0.61,
+       0.16,
+       1
+      ]
+     }
+    ],
+    [
+     "Peking Opera Peacock",
+     "2020/10/img_chinoiserie_2020_01.png",
+     {
+      "box": [
+       0.571,
+       0.6,
+       0.16,
+       1
+      ]
+     }
+    ],
+    [
+     "Chinese Panda",
+     "2020/10/img_chinoiserie_2020_01.png",
+     {
+      "box": [
+       0.72,
+       0.61,
+       0.16,
+       1
+      ]
+     }
+    ],
+    [
+     "Paper Cutting Rabbit",
+     "2020/10/img_chinoiserie_2020_01.png",
+     {
+      "box": [
+       0.88,
+       0.4,
+       0.24,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Lantern Dragon"
+    ],
+    [
+     "Lantern Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "H Family Series",
+   "cat": "limited",
+   "year": 2020,
+   "figs": [
+    [
+     "Little H"
+    ],
+    [
+     "Little O"
+    ],
+    [
+     "Little Child"
+    ],
+    [
+     "Akari"
+    ]
+   ],
+   "secrets": [
+    [
+     "Peacock"
+    ],
+    [
+     "Scarecrow Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Halloween Series 2018",
+   "cat": "limited",
+   "year": 2018,
+   "figs": [
+    [
+     "Witch",
+     "2018/10/news_sa_halloween.png",
+     {
+      "box": [
+       0.156,
+       0.36,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Pumpkin",
+     "2018/10/news_sa_halloween.png",
+     {
+      "box": [
+       0.376,
+       0.4,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Ghost",
+     "2018/10/news_sa_halloween.png",
+     {
+      "box": [
+       0.616,
+       0.42,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Owl",
+     "2018/10/news_sa_halloween.png",
+     {
+      "box": [
+       0.856,
+       0.37,
+       0.24,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": []
+  },
+  {
+   "name": "Easter Series 2018",
+   "cat": "limited",
+   "year": 2018,
+   "figs": [
+    [
+     "Easter Lamb",
+     "2018/10/news_sa_easter2018.png",
+     {
+      "box": [
+       0.193,
+       0.51,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Hatched Egg",
+     "2018/10/news_sa_easter2018.png",
+     {
+      "box": [
+       0.432,
+       0.535,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Cow",
+     "2018/10/news_sa_easter2018.png",
+     {
+      "box": [
+       0.663,
+       0.54,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Bunny",
+     "2018/10/news_sa_easter2018.png",
+     {
+      "box": [
+       0.868,
+       0.42,
+       0.26,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Secret Hatched Egg"
+    ],
+    [
+     "Secret Easter Bunny"
+    ],
+    [
+     "Paint Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Easter Series 2017",
+   "cat": "limited",
+   "year": 2017,
+   "figs": [
+    [
+     "Clover Field",
+     "2018/10/news_sa_easter.png",
+     {
+      "box": [
+       0.168,
+       0.36,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Lamb",
+     "2018/10/news_sa_easter.png",
+     {
+      "box": [
+       0.376,
+       0.36,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Egg Bonnet",
+     "2018/10/news_sa_easter.png",
+     {
+      "box": [
+       0.63,
+       0.35,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Bunny",
+     "2018/10/news_sa_easter.png",
+     {
+      "box": [
+       0.815,
+       0.26,
+       0.24,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Secret Easter Bunny"
+    ],
+    [
+     "Secret Egg Bonnet"
+    ],
+    [
+     "Bunny Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Easter Series 2016",
+   "cat": "limited",
+   "year": 2016,
+   "figs": [
+    [
+     "Easter Lily",
+     "2018/10/news_easter2016.jpg",
+     {
+      "box": [
+       0.208,
+       0.44,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Chick",
+     "2018/10/news_easter2016.jpg",
+     {
+      "box": [
+       0.416,
+       0.455,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Bunny",
+     "2018/10/news_easter2016.jpg",
+     {
+      "box": [
+       0.62,
+       0.31,
+       0.26,
+       1
+      ]
+     }
+    ],
+    [
+     "Easter Egg",
+     "2018/10/news_easter2016.jpg",
+     {
+      "box": [
+       0.812,
+       0.43,
+       0.21,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Secret Easter Bunny"
+    ],
+    [
+     "Secret Easter Egg"
+    ],
+    [
+     "Egg Hat Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Halloween Series 2016",
+   "cat": "limited",
+   "year": 2016,
+   "figs": [
+    [
+     "Monster",
+     "2018/10/news_halloween2016.png",
+     {
+      "box": [
+       0.19,
+       0.48,
+       0.22,
+       1
+      ]
+     }
+    ],
+    [
+     "Bat",
+     "2018/10/news_halloween2016.png",
+     {
+      "box": [
+       0.42,
+       0.44,
+       0.22,
+       1
+      ]
+     }
+    ],
+    [
+     "Pumpkin",
+     "2018/10/news_halloween2016.png",
+     {
+      "box": [
+       0.605,
+       0.46,
+       0.22,
+       1
+      ]
+     }
+    ],
+    [
+     "Witch",
+     "2018/10/news_halloween2016.png",
+     {
+      "box": [
+       0.8,
+       0.43,
+       0.22,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Green Pumpkin"
+    ],
+    [
+     "Spider Hat Witch"
+    ]
+   ]
+  },
+  {
+   "name": "Halloween Series 2015",
+   "cat": "limited",
+   "year": 2015,
+   "figs": [
+    [
+     "Wolf",
+     "2018/10/news_halloween2015.png",
+     {
+      "box": [
+       0.175,
+       0.35,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Pumpkin",
+     "2018/10/news_halloween2015.png",
+     {
+      "box": [
+       0.395,
+       0.335,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Vampire",
+     "2018/10/news_halloween2015.png",
+     {
+      "box": [
+       0.595,
+       0.34,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Skeleton",
+     "2018/10/news_halloween2015.png",
+     {
+      "box": [
+       0.83,
+       0.33,
+       0.23,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Glow-in-the-Dark Vampire"
+    ],
+    [
+     "Glow-in-the-Dark Skeleton"
+    ],
+    [
+     "Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Christmas Series 2015",
+   "cat": "limited",
+   "year": 2015,
+   "figs": [
+    [
+     "Santa Claus",
+     "2018/10/news_xmas2015.png",
+     {
+      "box": [
+       0.21,
+       0.455,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Christmas Candle",
+     "2018/10/news_xmas2015.png",
+     {
+      "box": [
+       0.4,
+       0.455,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Reindeer",
+     "2018/10/news_xmas2015.png",
+     {
+      "box": [
+       0.572,
+       0.4,
+       0.21,
+       1
+      ]
+     }
+    ],
+    [
+     "Christmas Tree",
+     "2018/10/news_xmas2015.png",
+     {
+      "box": [
+       0.804,
+       0.445,
+       0.21,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Glitter Reindeer"
+    ],
+    [
+     "Secret Santa Claus"
+    ],
+    [
+     "Brown Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Chocolate Series 2016",
+   "cat": "limited",
+   "year": 2016,
+   "figs": [
+    [
+     "Orange Chocolate",
+     "2018/10/news_choc2016.png",
+     {
+      "box": [
+       0.195,
+       0.35,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Kiwi Chocolate",
+     "2018/10/news_choc2016.png",
+     {
+      "box": [
+       0.405,
+       0.37,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Berry Chocolate",
+     "2018/10/news_choc2016.png",
+     {
+      "box": [
+       0.605,
+       0.385,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Strawberry Chocolate",
+     "2018/10/news_choc2016.png",
+     {
+      "box": [
+       0.805,
+       0.345,
+       0.23,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Secret Orange Chocolate"
+    ],
+    [
+     "Secret Kiwi Chocolate"
+    ],
+    [
+     "Cherry Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Chocolate Series 2015",
+   "cat": "limited",
+   "year": 2015,
+   "figs": [
+    [
+     "Dark Chocolate Glaze",
+     "2018/11/news_valentine2015.png",
+     {
+      "box": [
+       0.165,
+       0.385,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Pink Cream Hat",
+     "2018/11/news_valentine2015.png",
+     {
+      "box": [
+       0.415,
+       0.385,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "White Chocolate Stripes",
+     "2018/11/news_valentine2015.png",
+     {
+      "box": [
+       0.625,
+       0.385,
+       0.23,
+       1
+      ]
+     }
+    ],
+    [
+     "Chocolate Top Hat",
+     "2018/11/news_valentine2015.png",
+     {
+      "box": [
+       0.84,
+       0.385,
+       0.23,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Chocolate Mint"
+    ],
+    [
+     "Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Caribbean Sea Series",
+   "cat": "limited",
+   "year": 2016,
+   "figs": [
+    [
+     "Orange Panama Hat",
+     "2018/10/news_sa_summer2016.png",
+     {
+      "box": [
+       0.09,
+       0.49,
+       0.165,
+       1
+      ]
+     }
+    ],
+    [
+     "Sky Blue Panama Hat",
+     "2018/10/news_sa_summer2016.png",
+     {
+      "box": [
+       0.254,
+       0.5,
+       0.165,
+       1
+      ]
+     }
+    ],
+    [
+     "Blue Panama Hat",
+     "2018/10/news_sa_summer2016.png",
+     {
+      "box": [
+       0.41,
+       0.49,
+       0.165,
+       1
+      ]
+     }
+    ],
+    [
+     "Pink Straw Hat",
+     "2018/10/news_sa_summer2016.png",
+     {
+      "box": [
+       0.563,
+       0.49,
+       0.165,
+       1
+      ]
+     }
+    ],
+    [
+     "Blue Straw Hat",
+     "2018/10/news_sa_summer2016.png",
+     {
+      "box": [
+       0.72,
+       0.49,
+       0.165,
+       1
+      ]
+     }
+    ],
+    [
+     "Yellow Straw Hat",
+     "2018/10/news_sa_summer2016.png",
+     {
+      "box": [
+       0.88,
+       0.36,
+       0.24,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Pirate"
+    ],
+    [
+     "Pirate Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "Hawaii Beach Series",
+   "cat": "limited",
+   "year": 2015,
+   "figs": [
+    [
+     "Hanauma Bay"
+    ],
+    [
+     "Waimea Beach"
+    ],
+    [
+     "Lanikai Beach"
+    ],
+    [
+     "Kahaluu Beach"
+    ],
+    [
+     "Waikiki Beach"
+    ],
+    [
+     "Kailua Beach",
+     "2018/10/news_hawaii.png",
+     {
+      "box": [
+       0.8,
+       0.36,
+       0.24,
+       1
+      ]
+     }
+    ],
+    [
+     "Kuhio Beach"
+    ],
+    [
+     "Sunset Beach"
+    ],
+    [
+     "Ala Moana"
+    ],
+    [
+     "Waimanalo Beach"
+    ],
+    [
+     "Ko Olina Bay"
+    ],
+    [
+     "Laniakea"
+    ]
+   ],
+   "secrets": [
+    [
+     "Aloha"
+    ],
+    [
+     "Hawaiian Lei Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "12th Anniversary Series",
+   "cat": "limited",
+   "year": 2016,
+   "figs": [
+    [
+     "Letter J",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.184,
+       0.3,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter O",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.304,
+       0.355,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter Y",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.432,
+       0.35,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter F",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.564,
+       0.35,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter U",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.696,
+       0.35,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter L",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.824,
+       0.35,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter D",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.184,
+       0.6,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter A",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.304,
+       0.6,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Second Y",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.432,
+       0.6,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter S",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.564,
+       0.6,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "Star Shirt",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.696,
+       0.6,
+       0.14,
+       1
+      ]
+     }
+    ],
+    [
+     "12th Shirt",
+     "2018/10/news_sa_12th_anniv.png",
+     {
+      "box": [
+       0.824,
+       0.6,
+       0.14,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Cake"
+    ],
+    [
+     "Yellow Robby Angel"
+    ]
+   ]
+  },
+  {
+   "name": "11th Anniversary Series",
+   "cat": "limited",
+   "year": 2015,
+   "figs": [
+    [
+     "Letter S",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.256,
+       0.33,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter O",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.384,
+       0.38,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "First N",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.512,
+       0.38,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Second N",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.644,
+       0.38,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter Y",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.776,
+       0.38,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter A",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.108,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Third N",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.236,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter G",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.372,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter E",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.504,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Letter L",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.64,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "Heart Shirt",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.776,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ],
+    [
+     "11th Shirt",
+     "2018/10/news_11thseries.jpg",
+     {
+      "box": [
+       0.908,
+       0.54,
+       0.145,
+       1
+      ]
+     }
+    ]
+   ],
+   "secrets": [
+    [
+     "Sitting Cake"
+    ],
+    [
+     "Blue Robby Angel"
+    ]
+   ]
+  }
+ ]
 }

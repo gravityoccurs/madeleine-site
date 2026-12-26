@@ -34,10 +34,11 @@ function index() {
 }
 const it = id => state.items[id] || {};
 const own = f => it(f.id).o || 0;
-const rarity = f => f.secret ? 'Secret' : f.s.cat === 'limited' ? 'Limited edition' : f.s.cat === 'artist' ? 'Artist Collection' : f.s.cat === 'master' ? 'Master Collection' : f.s.cat === 'gift' ? 'Gift figure' : 'Regular';
-const rarityRank = f => f.secret ? 0 : ['master', 'artist', 'limited', 'gift', 'hippers', 'others', 'regular'].indexOf(f.s.cat) + 1;
+const kind = f => f.lucky ? 'Lucky' : !f.secret ? '' : /\brobby\b/i.test(f.name) ? 'Robby' : 'Secret';
+const rarity = f => kind(f) === 'Robby' ? 'Robby Angel' : kind(f) ? kind(f) : f.s.cat === 'limited' ? 'Limited edition' : f.s.cat === 'artist' ? 'Artist Collection' : f.s.cat === 'master' ? 'Master Collection' : f.s.cat === 'gift' ? 'Gift figure' : 'Regular';
+const rarityRank = f => kind(f) ? ['Secret', 'Robby', 'Lucky'].indexOf(kind(f)) - 3 : ['master', 'artist', 'limited', 'gift', 'hippers', 'others', 'regular'].indexOf(f.s.cat) + 1;
 function prog(s) {
-  const main = s.figs.filter(f => !f.secret), sec = s.figs.filter(f => f.secret);
+  const main = s.figs.filter(f => !kind(f)), sec = s.figs.filter(kind);
   const have = main.filter(own).length, haveSec = sec.filter(own).length;
   return { have, total: main.length, haveSec, sec: sec.length, any: have + haveSec > 0, done: main.length > 0 && have === main.length };
 }
@@ -114,18 +115,20 @@ async function faceLogin() {
 }
 
 /* ---------- Pieces ---------- */
+const bad = new Set(); // picture addresses that failed, so they are not retried on every update
 function pic(f, big) {
   let img = '';
   if (f.own) img = `<img class="own" src="${esc(f.own)}" alt="">`;
   else if (f.img) {
-    const pair = f.id.startsWith('secret:'), full = base + f.img, src = big || !f.th ? full : base + f.th;
-    img = `<img class="${pair ? 'pair' : ''}" ${f.pos ? `style="object-position:${+f.pos}% 50%"` : ''} src="${esc(src)}" data-full="${esc(full)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+    const abs = /^https:/.test(f.img), full = abs ? f.img : base + f.img, thumb = f.th && base + f.th, src = big || !thumb || bad.has(thumb) ? full : thumb;
+    const style = f.box ? `left:${+f.box[0]}%;top:${+f.box[1]}%;width:${+f.box[2]}%` : f.pos ? `object-position:${+f.pos}% 50%` : '';
+    if (!bad.has(src)) img = `<img class="${f.box ? 'crop' : f.id.startsWith('secret:') ? 'pair' : ''}" ${style ? `style="${style}"` : ''} src="${esc(src)}" data-full="${esc(full)}" alt="" ${big ? '' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`;
   }
   const n = own(f);
-  return `<span class="pic">${img || bow('none')}${f.secret ? '<span class="badge">Secret</span>' : ''}${n > 1 ? `<span class="qty">x${n}</span>` : ''}</span>`;
+  return `<span class="pic">${img || bow('none')}${kind(f) ? `<span class="badge">${kind(f)}</span>` : ''}${n > 1 ? `<span class="qty">x${n}</span>` : ''}</span>`;
 }
 const tile = (f, { sr = true, dim = false, quick = false } = {}) => `<div class="fig ${dim && !own(f) ? 'no' : ''}" data-id="${esc(f.id)}"><button class="open" data-act="fig" data-id="${esc(f.id)}">${pic(f)}<span class="nm">${esc(f.name)}</span>${sr ? `<span class="sr">${esc(f.s.name)}</span>` : ''}</button>${quick && !own(f) ? `<button class="quick" data-act="got" data-id="${esc(f.id)}" aria-label="Add ${esc(f.name)} to my collection"><span>${ic('plus')}</span></button>` : ''}</div>`;
-const line = (f, add) => `<div class="li"><button class="open" data-act="fig" data-id="${esc(f.id)}">${pic(f)}<span><span class="nm">${esc(f.name)}</span><span class="sr">${esc(f.s.name)}${f.secret ? ', secret' : ''}${own(f) ? `, you have ${own(f)}` : ''}</span></span></button>${add ? `<button class="iconbtn" data-act="got" data-id="${esc(f.id)}" aria-label="Add ${esc(f.name)}">${ic('plus')}</button>` : ''}</div>`;
+const line = (f, add) => `<div class="li"><button class="open" data-act="fig" data-id="${esc(f.id)}">${pic(f)}<span><span class="nm">${esc(f.name)}</span><span class="sr">${esc(f.s.name)}${kind(f) ? ', ' + kind(f).toLowerCase() : ''}${own(f) ? `, you have ${own(f)}` : ''}</span></span></button>${add ? `<button class="iconbtn" data-act="got" data-id="${esc(f.id)}" aria-label="Add ${esc(f.name)}">${ic('plus')}</button>` : ''}</div>`;
 // Progress looks like beading lace: one slot per figure, with satin ribbon woven through the ones she has.
 function lacebar(p) {
   const n = p.total || 1, w = 17, W = Math.max(n * w + 28, 232);
@@ -133,7 +136,7 @@ function lacebar(p) {
   for (let k = 0; k < n; k++) s += k < p.have ? `<g class="rib" style="--k:${k}"><rect x="${k * w + 1}" y="5.500" width="15" height="9" rx="2.800" fill="#f5aabd"/><rect x="${k * w + 3}" y="7" width="11" height="1.800" rx=".9" fill="#fff" opacity=".55"/></g>` : `<rect x="${k * w + 2}" y="7" width="13" height="6" rx="3" fill="#fff" stroke="#efcdd6" stroke-width="1.400"/>`;
   return `<svg class="lacebar" viewBox="0 0 ${W} 20" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${s}${p.done ? `<use href="#bow" x="${n * w - 1}" y="-1" width="27" height="22"/>` : ''}</svg>`;
 }
-const count = p => `${p.have} of ${p.total}${p.sec ? `, ${p.haveSec}/${p.sec} secret` : ''}`;
+const count = p => `${p.have} of ${p.total}${p.sec ? `, ${p.haveSec}/${p.sec} rare` : ''}`;
 const scard = s => { const p = prog(s), face = s.figs.find(own) || s.figs[0]; return `<button class="card scard" data-act="series" data-id="${esc(s.id)}">${pic(face)}<span><span class="shead"><b>${esc(s.name)}</b></span><span class="meta">${s.year ? s.year + ', ' : ''}${count(p)}</span>${lacebar(p)}</span></button>`; };
 const seg = (key, opts) => { const at = Math.max(0, opts.findIndex(o => o[0] === prefs[key])); return `<div class="seg" style="--n:${opts.length};--at:${at}" role="group"><i></i>${opts.map(o => `<button data-act="pref" data-key="${key}" data-val="${o[0]}" aria-pressed="${prefs[key] === o[0]}">${o[1]}</button>`).join('')}</div>`; };
 const pick = (key, label, opts) => `<label class="pick"><select data-pref="${key}" aria-label="${label}">${opts.map(o => `<option value="${o[0]}" ${prefs[key] === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
@@ -149,10 +152,10 @@ const screens = {
     if (!mine.length) return empty('Your shelf is ready', 'Add your first Sonny Angel and it will show up here.', '<button class="btn" data-act="add">Add an angel</button>');
     const done = series.filter(s => prog(s).done && !s.own).length;
     const doubles = mine.filter(f => own(f) > 1).length;
-    let list = mine.filter(f => prefs.only === 'all' || (prefs.only === 'doubles' ? own(f) > 1 : f.secret));
+    let list = mine.filter(f => prefs.only === 'all' || (prefs.only === 'doubles' ? own(f) > 1 : kind(f)));
     list.sort({ new: (a, b) => (it(b.id).d || 0) - (it(a.id).d || 0), old: (a, b) => (it(a.id).d || 0) - (it(b.id).d || 0), name: byName, series: (a, b) => byName(a.s, b.s) || byName(a, b), rare: (a, b) => rarityRank(a) - rarityRank(b) || byName(a, b), year: (a, b) => byYear(a.s, b.s) }[prefs.sort]);
     let body;
-    if (!list.length) body = empty(prefs.only === 'doubles' ? 'No doubles' : 'No secrets yet', prefs.only === 'doubles' ? 'When you have more than one of an angel, it shows here for trading.' : 'Your secret figures will show here.');
+    if (!list.length) body = empty(prefs.only === 'doubles' ? 'No doubles' : 'No rare ones yet', prefs.only === 'doubles' ? 'When you have more than one of an angel, it shows here for trading.' : 'Your secret, Robby, and lucky figures will show here.');
     else if (prefs.view === 'grid') body = `<div class="grid">${list.map(f => tile(f)).join('')}</div>`;
     else if (prefs.view === 'list') body = `<div class="list">${list.map(f => line(f)).join('')}</div>`;
     else {
@@ -160,7 +163,7 @@ const screens = {
       body = [...g].map(([s, fs]) => `<section class="shelf"><div class="shead"><button data-act="series" data-id="${esc(s.id)}">${esc(s.name)}</button><small>${count(prog(s))}</small></div><div class="grid">${fs.map(f => tile(f, { sr: false })).join('')}</div></section>`).join('');
     }
     return `<div class="sum"><span class="num">${mine.length}</span><p><b>${mine.length === 1 ? 'angel' : 'different angels'}</b><br>${plural(copies, 'figure')} in all, ${plural(done, 'full series').replace('seriess', 'series')}</p></div>
-      <div class="chips">${[['all', 'All'], ['doubles', `Doubles${doubles ? ' ' + doubles : ''}`], ['secret', 'Secrets']].map(o => `<button class="chip" data-act="pref" data-key="only" data-val="${o[0]}" aria-pressed="${prefs.only === o[0]}">${o[1]}</button>`).join('')}</div>
+      <div class="chips">${[['all', 'All'], ['doubles', `Doubles${doubles ? ' ' + doubles : ''}`], ['secret', 'Rare']].map(o => `<button class="chip" data-act="pref" data-key="only" data-val="${o[0]}" aria-pressed="${prefs.only === o[0]}">${o[1]}</button>`).join('')}</div>
       <div class="row">${seg('view', [['grid', 'Grid'], ['series', 'Series'], ['list', 'List']])}${pick('sort', 'Sort by', [['new', 'Newest added'], ['old', 'Oldest added'], ['name', 'Name'], ['series', 'Series'], ['rare', 'Rarity'], ['year', 'Release year']])}</div>${body}`;
   },
   browse() {
@@ -187,13 +190,13 @@ const screens = {
     const s = seriesById.get(id); if (!s) return empty('Series not found', 'It may have been renamed.', '<button class="btn" data-act="tab" data-id="browse">Browse series</button>');
     const p = prog(s);
     return `<div class="card"><div class="shead"><b>${p.done ? 'Complete!' : p.any ? `${p.total - p.have} to go` : 'Not started yet'}</b><small>${count(p)}</small></div>${lacebar(p)}<p class="meta" style="margin-top:6px">${CATS[s.cat]}${s.year ? `, ${s.older ? 'retired around' : 'released'} ${s.year}` : ''}</p></div>
-      <div class="grid">${s.figs.map(f => tile(f, { sr: false, dim: true, quick: true })).join('')}</div>
+      ${[['', ''], ['Secret', 'Secret'], ['Robby', 'Robby Angel'], ['Lucky', 'Lucky']].map(([k, label]) => { const l = s.figs.filter(f => kind(f) === k); return l.length ? `${label ? `<h2 class="part">${label}</h2>` : ''}<div class="grid">${l.map(f => tile(f, { sr: false, dim: true, quick: true })).join('')}</div>` : ''; }).join('')}
       <p class="foot"><button class="link" data-act="custom" data-id="${esc(s.id)}">Is one missing? Add it yourself</button></p>`;
   },
 };
 function search(q, max = 60) {
   const words = q.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean);
-  const key = f => f.key ||= `${f.name} ${f.s.name} ${f.s.year || ''} ${f.secret ? 'secret' : ''}`.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const key = f => f.key ||= `${f.name} ${f.s.name} ${f.s.year || ''} ${kind(f)}`.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   const hits = [...figs.values()].filter(f => words.every(w => key(f).includes(w)));
   const first = f => f.name.toLowerCase().startsWith(words[0]) ? 0 : f.name.toLowerCase().includes(words[0]) ? 1 : 2;
   return hits.sort((a, b) => first(a) - first(b) || byYear(a.s, b.s)).slice(0, max);
@@ -208,21 +211,47 @@ function found() {
   return `<div class="row" style="justify-content:space-between"><span class="note">${plural(l.length, 'series').replace('seriess', 'series')}</span>${pick('bsort', 'Sort series', [['new', 'Newest first'], ['name', 'A to Z'], ['most', 'Most complete']])}</div>${l.map(scard).join('')}`;
 }
 
+// Updates a part of the page in place: only what changed is touched, so pictures don't reload and scrolling stays put.
+const keyOf = n => n.nodeType === 1 ? n.dataset.key2 || (n.dataset.id ? n.className.split(' ')[0] + n.dataset.act + n.dataset.id : n.id) : '';
+function morph(old, now) {
+  if (old.nodeType !== now.nodeType || old.nodeName !== now.nodeName) { old.replaceWith(now); return; }
+  if (old.nodeType !== 1) { if (old.nodeValue !== now.nodeValue) old.nodeValue = now.nodeValue; return; }
+  for (const a of [...old.attributes]) if (!now.hasAttribute(a.name)) old.removeAttribute(a.name);
+  for (const a of now.attributes) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  if (old.nodeName === 'SELECT' || old.nodeName === 'INPUT') { if (old.nodeName === 'SELECT') { if (old.innerHTML !== now.innerHTML) old.innerHTML = now.innerHTML; } return; }
+  kids(old, now);
+}
+function kids(old, now) {
+  const keyed = new Map(); for (const c of old.childNodes) { const k = keyOf(c); if (k) keyed.set(k, c); }
+  let at = old.firstChild;
+  for (const n of [...now.childNodes]) {
+    const k = keyOf(n), hit = k ? keyed.get(k) : at && !keyOf(at) && at.nodeName === n.nodeName ? at : null;
+    if (hit) { if (hit === at) at = at.nextSibling; else old.insertBefore(hit, at); morph(hit, n); }
+    else old.insertBefore(n, at);
+  }
+  while (at) { const next = at.nextSibling; at.remove(); at = next; }
+}
+function put(el, html) { const t = document.createElement('template'); t.innerHTML = html; kids(el, t.content); }
+
 const ui = { q: '', tab: 'collection', scroll: {}, route: '' };
 const route = () => { const m = location.hash.match(/^#\/(\w+)(?:\/(.+))?$/); return m && screens[m[1]] ? [m[1], m[2] ? decodeURIComponent(m[2]) : ''] : ['collection', '']; };
 function render(anim = '') {
+  stale = false;
   if (API && !session) { ui.route = ''; return login(); }
   const [name, arg] = route(), tab = name === 'series' ? ui.tab : name; ui.tab = tab;
   const title = name === 'series' ? (seriesById.get(arg)?.name || 'Series') : name === 'collection' ? "Madeleine's Angels" : name === 'iso' ? 'In search of' : TABS.find(t => t && t[0] === name)[1];
   const at = TABS.findIndex(t => t && t[0] === tab);
   if (!$('nav.tabs')) app.innerHTML = `<header class="top"></header><main></main><nav class="tabs" aria-label="Main"><span class="marker">${bow()}</span>${TABS.map(t => t ? `<button class="tab" data-act="tab" data-id="${t[0]}">${ic(t[0])}${t[1]}</button>` : `<button class="addbtn" data-act="add" aria-label="Add an angel">${ic('plus')}</button>`).join('')}</nav>`;
-  $('header.top').innerHTML = `${name === 'series' ? `<button class="iconbtn" data-act="back" aria-label="Back">${ic('back')}</button>` : ''}<h1 class="${title.length > 19 ? 'long' : ''}">${esc(title)}</h1><button class="iconbtn" data-act="me" aria-label="My account">${ic('user')}</button>`;
+  put($('header.top'), `${name === 'series' ? `<button class="iconbtn" data-act="back" aria-label="Back">${ic('back')}</button>` : ''}<h1 class="${title.length > 19 ? 'long' : ''}">${esc(title)}</h1><button class="iconbtn" data-act="me" aria-label="My account">${ic('user')}</button>`);
   $('.marker').style.transform = `translateX(${at * 100}%)`;
   document.querySelectorAll('nav .tab').forEach(b => b.dataset.id === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  const main = $('main'); main.innerHTML = screens[name](arg);
-  main.className = ''; if (anim) { void main.offsetWidth; main.className = anim + ' grow'; }
+  const main = $('main'), here = name + '/' + arg;
+  if (anim || main.dataset.at !== here) { main.innerHTML = screens[name](arg); main.dataset.at = here; }
+  else put(main, screens[name](arg));
+  if (anim) { main.className = ''; void main.offsetWidth; main.className = anim + ' grow'; }
 }
-const refresh = () => { const y = scrollY; render(); scrollTo(0, y); };
+var stale = false; // with a sheet open, the page behind waits and updates once when the sheet closes
+const refresh = () => { if (sheet.open) stale = true; else render(); };
 addEventListener('hashchange', () => {
   const [n, a] = route(), key = n + '/' + a, was = ui.route || 'collection/';
   const idx = r => TABS.findIndex(t => t && r.startsWith(t[0] + '/'));
@@ -233,9 +262,9 @@ addEventListener('scroll', () => { if (ui.route) ui.scroll[ui.route] = scrollY; 
 
 /* ---------- Sheets ---------- */
 const layer = on => { for (const el of [fx, toastEl]) (on ? sheet : document.body).append(el); }; // stay above an open dialog
-function openSheet(html) { clearTimeout(closeSheet.t); sheet.classList.remove('out'); sheet.innerHTML = `<div class="sheet">${html}</div>`; layer(true); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
-function closeSheet() { if (!sheet.open || sheet.classList.contains('out')) return; sheet.classList.add('out'); closeSheet.t = setTimeout(() => { layer(false); sheet.close(); sheet.classList.remove('out'); sheet.innerHTML = ''; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200); }
-const setSheet = html => { layer(false); $('.sheet', sheet).innerHTML = html; layer(true); };
+function openSheet(html, tall) { sheet.classList.toggle('tall', !!tall); document.documentElement.classList.add('still'); clearTimeout(closeSheet.t); sheet.classList.remove('out'); sheet.innerHTML = `<div class="sheet">${html}</div>`; layer(true); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function closeSheet() { if (!sheet.open || sheet.classList.contains('out')) return; sheet.classList.add('out'); closeSheet.t = setTimeout(() => { layer(false); document.documentElement.classList.remove('still'); sheet.close(); sheet.classList.remove('out'); sheet.innerHTML = ''; if (stale) { stale = false; render(); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200); }
+const setSheet = html => put($('.sheet', sheet), html);
 sheet.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 const sheetTop = t => `<div class="sheettop"><h2>${t}</h2><button class="iconbtn" data-act="close" aria-label="Close">${ic('close')}</button></div>`;
@@ -259,8 +288,8 @@ function addSheet(mode = 'find') {
     photo: () => !API ? `<div class="empty">${bow()}<h2>Photos aren't on yet</h2><p>They turn on once the account server is connected. Search works right now.</p></div>` : `<div id="photo"><p class="note" style="margin:16px 0">Take a clear photo of one angel or a whole group. You can choose several photos, and you check every match before it's added.</p><label class="btn wide">${ic('camera')}Choose or take photos<input type="file" id="shots" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label></div>`,
     own: () => customForm(''),
   };
-  const html = `${sheetTop('Add an angel')}${tabs}<div style="height:14px"></div>${bodies[mode]()}`;
-  sheet.open ? setSheet(html) : openSheet(html);
+  const html = `${sheetTop('Add an angel')}<div id="addtabs">${tabs}</div><div id="addbody">${bodies[mode]()}</div>`;
+  sheet.open && $('#addbody') ? ($('#addbody').innerHTML = bodies[mode](), put($('#addtabs'), tabs), sheet.scrollTop = 0) : openSheet(html, true);
 }
 function addResults(q) {
   if (q.trim()) { const l = search(q, 40); return l.length ? `<div class="list">${l.map(f => line(f, true)).join('')}</div>` : `<div class="empty"><p>No match for that. Try the headpiece, like "rabbit", or add your own.</p></div>`; }
@@ -330,12 +359,12 @@ const acts = {
   addmode: (_, b) => addSheet(b.dataset.val),
   custom: id => { addSheet('own'); const s = $('#customform select'); if (id) s.value = id; },
   fig: id => figSheet(id),
-  got: id => { const f = figs.get(id); setOwned(f, own(f) + 1); refresh(); pop(id); if ($('#ares') && $('#aq').value.trim()) $('#ares').innerHTML = addResults($('#aq').value); },
+  got: id => { const f = figs.get(id), fresh = !own(f); setOwned(f, own(f) + 1, fresh); refresh(); pop(id); if ($('#ares') && $('#aq').value.trim()) put($('#ares'), addResults($('#aq').value)); },
   more: id => { const f = figs.get(id); setOwned(f, own(f) + 1, !own(f)); figSheet(id, true); refresh(); },
   less: id => { const f = figs.get(id); setOwned(f, own(f) - 1); figSheet(id, true); refresh(); },
   flip: (id, b) => { const on = !it(id)[b.dataset.key]; change(id, { [b.dataset.key]: on ? 1 : 0 }); b.setAttribute('aria-checked', on); refresh(); },
   sw: (_, b) => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'),
-  pref: (_, b) => { const { key, val } = b.dataset; prefs[key] = val; write('sonny.prefs', prefs); slide(b, () => { const y = scrollY; render(); $('main').className = 'grow'; scrollTo(0, y); }); },
+  pref: (_, b) => { const { key, val } = b.dataset; prefs[key] = val; write('sonny.prefs', prefs); render(); },
   matchon: n => { matches[n].on = !matches[n].on; showMatches(); },
   addmatches: () => { const l = matches.filter(m => m.on), done = new Set(series.filter(s => prog(s).done)); l.forEach(m => { const f = figs.get(m.id); change(f.id, { o: own(f) + 1 }); }); const full = l.map(m => figs.get(m.id).s).find(s => prog(s).done && !done.has(s)); refresh(); closeSheet(); setTimeout(() => { party(full ? `${full.name} complete!` : ''); toast(`${plural(l.length, 'angel')} added`); }, 230); },
   delcustom: id => { if (!confirm('Delete this angel you added?')) return; state.custom[id] = { x: 1, t: Date.now() }; change(id, { o: 0, w: 0, i: 0 }); index(); closeSheet(); refresh(); },
@@ -345,8 +374,6 @@ const acts = {
   pwform: () => { $('#pw').innerHTML = `<form class="form" id="pwform" style="margin-top:14px"><input hidden autocomplete="username" value="${esc(session.user)}"><label>New password<input class="field" type="password" name="pass" minlength="8" autocomplete="new-password" required></label><button class="btn wide">Save password</button></form>`; $('#pw input[name=pass]').focus(); },
   out: async () => { await sync(); if (dirty && !confirm('Some changes have not saved online yet. Sign out and lose them?')) return; call('/logout').catch(() => {}); session = null; state = { items: {}, custom: {} }; dirty = false; for (const k of ['session', 'state', 'dirty']) write('sonny.' + k, null); index(); closeSheet(); render(); },
 };
-// Let the pill glide to its new place before the content underneath changes.
-function slide(b, then) { const s = b.closest('.seg'); if (!s) return then(); const all = [...s.querySelectorAll('button')]; s.style.setProperty('--at', all.indexOf(b)); all.forEach(x => x.setAttribute('aria-pressed', x === b)); setTimeout(then, 230); }
 async function busy(btn, fn, errEl) {
   btn.disabled = true; if (errEl) errEl.textContent = '';
   try { await fn(); } catch (e) { if (errEl) errEl.textContent = e.name === 'NotAllowedError' ? "Face ID didn't finish. Try again, or use your password." : e.name === 'InvalidStateError' ? 'Face ID is already on for this phone.' : e.message; }
@@ -354,8 +381,8 @@ async function busy(btn, fn, errEl) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) acts[b.dataset.act]?.(b.dataset.id, b); });
 document.addEventListener('input', e => {
-  if (e.target.id === 'q') { ui.q = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { if ($('#found')) $('#found').innerHTML = found(); }, 120); }
-  if (e.target.id === 'aq') { clearTimeout(ui.t); ui.t = setTimeout(() => { if ($('#ares')) $('#ares').innerHTML = addResults(e.target.value); }, 120); }
+  if (e.target.id === 'q') { ui.q = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { if ($('#found')) put($('#found'), found()); }, 120); }
+  if (e.target.id === 'aq') { clearTimeout(ui.t); ui.t = setTimeout(() => { if ($('#ares')) put($('#ares'), addResults(e.target.value)); }, 120); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
@@ -378,7 +405,7 @@ document.addEventListener('submit', e => {
   }).catch(() => {});
 });
 // Picture missing: try the full size, then show a bow.
-document.addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG' || !i.closest('.pic')) return; if (i.dataset.full && i.src !== i.dataset.full) i.src = i.dataset.full; else i.outerHTML = bow('none'); }, true);
+document.addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG' || !i.closest('.pic')) return; bad.add(i.getAttribute('src')); if (i.dataset.full && i.getAttribute('src') !== i.dataset.full) i.src = i.dataset.full; else i.outerHTML = bow('none'); }, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); else if (dirty) sync(); });
 addEventListener('online', sync);
 

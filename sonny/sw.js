@@ -1,5 +1,5 @@
 // App files: newest from the network, saved copy when offline. Pictures: saved copy first.
-const APP = 'sonny-app-v1', PICS = 'sonny-pics-v1', MAX = 900;
+const APP = 'sonny-app-v2', PICS = 'sonny-pics-v1', MAX = 900;
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'app.css', 'app.js', 'config.js', 'catalog.json', '../Eternalo.ttf'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sonny-') && k !== APP && k !== PICS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

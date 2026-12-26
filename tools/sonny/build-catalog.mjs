@@ -67,6 +67,17 @@ async function load(k, dir) {
 
 const dir = process.argv[2];
 const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { series: [] };
+// Optional last value in an overrides entry: a number (left-right position) or { lucky, box, pos }.
+// box = [center x, top y, width, picture width/height] cuts one figure out of a group picture.
+function extra(o) {
+  if (typeof o === 'number') o = { pos: o };
+  const out = {};
+  if (o?.pos) out.pos = o.pos;
+  if (o?.lucky) out.lucky = 1;
+  if (o?.box) { const [cx, top, w, a] = o.box, r = n => Math.round(n * 10) / 10, left = Math.min(1 - w, Math.max(0, cx - w / 2)); out.box = [r(-left / w * 100), r(-top / (w * 1.25 * a) * 100), r(100 / w)]; }
+  return out;
+}
+const rare = (id, name, img, o) => { const e = extra(o); return { id: `secret:${id}:${slug(name)}`, name, img: img || '', th: '', ...(e.lucky ? {} : { secret: 1 }), ...e }; };
 const fresh = [];
 for (const cat of Object.keys(PAGES)) {
   const found = parse(await load(cat, dir));
@@ -80,21 +91,23 @@ fresh.forEach(s => { if (count[s.name] > 1) s.name += ' ' + (s.year || (s.cat ==
 const oldFig = new Map(); old.series.forEach(s => s.figs.forEach(f => oldFig.set(f.id, f)));
 const used = new Set(), series = [];
 for (const s of fresh) {
-  const id = slug(s.name), prev = old.series.find(o => o.id === id);
+  const id = ov.seriesIds?.[s.name] || slug(s.name), prev = old.series.find(o => o.id === id);
   const figs = s.figs.map((f, i) => {
-    const name = fix(ov.figureNames, f.name) || `Figure ${i + 1}`;
-    const known = prev?.figs.find(p => !p.secret && p.name === name && !used.has(p.id));
+    const name = fix(ov.figureNames, f.name) || ov.namesByImage?.[path.basename(f.img).replace(/\.\w+$/, '')] || `Figure ${i + 1}`;
+    const known = prev?.figs.find(p => !p.secret && !p.lucky && p.name === name && !used.has(p.id));
     let fid = known?.id ?? f.img.replace(/\.\w+$/, '');
     if (used.has(fid)) fid += '~' + id;
     while (used.has(fid)) fid += '+';
     used.add(fid);
     return { id: fid, name, img: f.img, th: f.th };
   });
-  for (const [name, img, pos] of ov.secrets[s.name] || []) {
-    const fid = `secret:${id}:${slug(name)}`; used.add(fid);
-    figs.push({ id: fid, name, img, th: '', secret: 1, ...(pos ? { pos } : {}) });
-  }
+  for (const e of ov.secrets[s.name] || []) { const f = rare(id, ...e); used.add(f.id); figs.push(f); }
   series.push({ id, name: s.name, cat: s.cat, year: s.year, ...(s.older ? { older: 1 } : {}), figs });
+}
+for (const s of ov.extraSeries || []) {
+  const id = slug(s.name); if (series.some(x => x.id === id)) { console.warn('Already listed:', s.name); continue; }
+  const figs = [...s.figs.map(([name, img, o]) => ({ id: `extra:${id}:${slug(name)}`, name, img: img || '', th: '', ...extra(o) })), ...s.secrets.map(e => rare(id, ...e))];
+  figs.forEach(f => used.add(f.id)); series.push({ id, name: s.name, cat: s.cat, year: s.year, figs });
 }
 // Keep anything the official site has since taken down.
 for (const o of old.series) {
