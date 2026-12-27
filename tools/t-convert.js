@@ -36,6 +36,7 @@ async function runFF(file,inExt,outExt,args,{status,progress}){
   try{await f.deleteFile(outName)}catch{}
  }
 }
+T.toMp3=async(blob,status)=>new Blob([await runFF(blob,"wav","mp3",["-c:a","libmp3lame","-b:a","192k"],{status,progress:null})],{type:"audio/mpeg"});
 const OUT={
  mp4:{mime:"video/mp4",label:"MP4 video"},webm:{mime:"video/webm",label:"WebM video"},gif:{mime:"image/gif",label:"Animated GIF"},
  mp3:{mime:"audio/mpeg",label:"MP3"},m4a:{mime:"audio/mp4",label:"M4A (AAC)"},wav:{mime:"audio/wav",label:"WAV"},ogg:{mime:"audio/ogg",label:"OGG"},flac:{mime:"audio/flac",label:"FLAC"},
