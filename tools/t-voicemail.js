@@ -121,10 +121,41 @@ render(root,ctx){
   T.panel("Fine tune",h("div",{class:"grid2"},sliders.map(s=>s.el)),check("beepStart","Beep before the message"),check("beepEnd","Beeps after the message"),check("click","Pick-up and hang-up clicks")),
   h("div",{class:"rowf"},saveMp3,saveWav),done);
  editor.hidden=true;
- root.append(dz,status,editor);
+ // record straight from the microphone, then treat it like a chosen file
+ let rec=null,stream=null,tick=0,asking=false;
+ const recBtn=h("button",{class:"btn",type:"button",onclick:()=>rec?stopRec():startRec()},"● Record your voice");
+ const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+ const release=()=>{clearInterval(tick);stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
+ async function startRec(){
+  if(asking)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){status.className="note badc";status.textContent="This browser can't record. Record in your voice memo app, then choose the file.";return}
+  asking=true;player.pause();
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(gone){release();return}
+   const parts=[],r=new MediaRecorder(stream);
+   r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+   r.onstop=()=>{
+    release();rec=null;recBtn.textContent="● Record again";recBtn.classList.remove("pri");dz.hidden=false;
+    if(gone)return;
+    const type=r.mimeType||(parts[0]&&parts[0].type)||"audio/webm";
+    if(!parts.length){status.className="note badc";status.textContent="Nothing was recorded. Try again.";return}
+    load(new File(parts,"my recording."+(type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm"),{type}));
+   };
+   r.start();rec=r;
+   let t=0;
+   const show=()=>{status.textContent="Recording… "+mmss(t)};
+   clearTimeout(timer);job++;editor.hidden=true;dz.hidden=true;recBtn.textContent="■ Stop recording";recBtn.classList.add("pri");status.className="note";show();
+   tick=setInterval(()=>{t++;show();if(t>=300)stopRec()},1000);
+  }catch(e){release();status.className="note badc";status.textContent=e.name==="NotAllowedError"?"The microphone is blocked. Allow it for this site in your settings, then try again.":"Couldn't use the microphone."}
+  finally{asking=false}
+ }
+ function stopRec(){if(rec&&rec.state!=="inactive")rec.stop()}
+
+ root.append(dz,h("div",{class:"rowf"},recBtn),status,editor);
 
  async function load(f){
-  if(!f)return;const mine=++job;clearTimeout(timer);
+  if(!f||rec)return;const mine=++job;clearTimeout(timer);
   status.className="note";status.textContent="Reading the recording…";editor.hidden=true;player.pause();
   try{
    const Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
@@ -176,6 +207,6 @@ render(root,ctx){
   }catch(e){status.textContent="";row.busy(false);row.sub(h("span",{class:"badc"},e.message||"Couldn't make the file. Try Save WAV."))}
   if(mine===job)saveMp3.disabled=saveWav.disabled=false;
  }
- ctx.cleanup(()=>{gone=true;clearTimeout(timer);player.pause();origUrl&&URL.revokeObjectURL(origUrl);newUrl&&URL.revokeObjectURL(newUrl);src=result=null});
+ ctx.cleanup(()=>{gone=true;stopRec();release();clearTimeout(timer);player.pause();origUrl&&URL.revokeObjectURL(origUrl);newUrl&&URL.revokeObjectURL(newUrl);src=result=null});
 }});
 })();
