@@ -6,9 +6,9 @@ Acct.init("desk");
 let toastT;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2800)};
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const WINGS='<div class="wings" aria-hidden="true"><img src="img/wing-l.webp" alt=""><img src="img/wing-r.webp" alt=""></div>';
-const STRIPE="repeating-linear-gradient(90deg,#fde3ea 0 22px,#fff 22px 44px)",tex=n=>n==="stripe"?STRIPE:"url(img/"+n+".webp)";
+const STRIPE="repeating-linear-gradient(90deg,#fde3ea 0 22px,#fff 22px 44px)",tex=n=>n==="stripe"?STRIPE:n==="black"?"linear-gradient(#111,#111)":"url(img/"+n+".webp)";
 const FOLDERS=[
- {id:"wishlist",n:"Wishlist",tex:"glitter"},{id:"board",n:"Vision Board",tex:"leopard"},
+ {id:"wishlist",n:"Wishlist",tex:"black"},{id:"board",n:"Vision Board",tex:"leopard"},
  {id:"money",n:"Money",tex:"foil",soon:["Paychecks and spending","Savings goals","Bills and when they’re due"]},
  {id:"planner",n:"Planner",tex:"stripe",soon:["A calendar you can share with Elliot","To-do lists"]},
  {id:"social",n:"Social",tex:"dots",soon:["Post planner and idea bank","Stats for Instagram, TikTok, Snapchat, VSCO, and Pinterest"]},
@@ -33,7 +33,7 @@ const linkFor=id=>links[id]?location.origin+"/wish/#"+links[id]:"";
 let still=false,cur="holidays",occ="",got=false,arrange=false,busyPin=false;
 const route=()=>location.hash.replace(/^#\/?/,"").split("/")[0];
 const top0=()=>{const s=Acct.status,bad=/Unknown list|switched on/.test(s);return'<div class="bar"><span>'+new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})+'</span><button class="btn txt sm" data-a="settings">'+(bad?"Not saving yet":/Offline/.test(s)?"Offline":"Settings")+"</button></div>"};
-const head=(f,acts)=>'<div class="bar"><a class="btn txt sm" style="margin-left:-10px" href="#/" data-a="home">‹ Desk</a><button class="btn txt sm" data-a="settings">Settings</button></div><div class="cover" style="--tex:'+esc(tex(f.tex==="stripe"?"stripe":"strip-"+f.tex))+'"></div><div class="ptop"><h1 class="script">'+f.n+'</h1><div class="acts">'+(acts||"")+"</div></div>";
+const head=(f,acts)=>'<div class="bar"><a class="btn txt sm" style="margin-left:-10px" href="#/" data-a="home">‹ Desk</a><button class="btn txt sm" data-a="settings">Settings</button></div><div class="cover" style="--tex:'+esc(tex(/stripe|black/.test(f.tex)?f.tex:"strip-"+f.tex))+'"></div><div class="ptop"><h1 class="script">'+f.n+'</h1><div class="acts">'+(acts||"")+"</div></div>";
 function render(){
  if(busyPin)return;const app=$("#app"),f=FOLDERS.find(x=>x.id===route());app.classList.toggle("still",still);still=false;
  if(!Acct.session){app.innerHTML='<div class="gate">'+WINGS+'<h1 class="script">'+"Madeleine’s Desk"+'</h1><p>Your wishes, plans, and pretty things, all in one place.</p><button class="btn pri" data-a="login">Sign in</button></div>';return}
@@ -131,7 +131,7 @@ const topZ=()=>Math.max(0,...of("pin").map(p=>p.z))+1;
 const estH=p=>{const b=document.querySelector('[data-pin="'+p.id+'"]'),B=$("#board");return b&&B?b.offsetHeight/B.clientWidth*100:p.img?pinH(p):18};
 function addPin(d,quiet){const c=[3,35.5,68].map(x=>({x,y:Math.max(3,...of("pin").filter(p=>p.x<x+29&&p.x+p.w>x).map(p=>p.y+estH(p)+4))})).sort((a,b)=>a.y-b.y||a.x-b.x)[0];
  return col.put({k:"pin",w:29,r:Math.round((Math.random()*5-2.5)*10)/10,z:topZ(),added:Date.now(),...c,...d},quiet)}
-const PS=[["white","White frame"],["gold","Gold frame"],["leopard","Leopard frame"],["plain","No frame"]],QS=[["stripe","Pink stripes"],["pink","Pink"],["leopard","Leopard"],["glitter","Glitter"],["plain","White"]];
+const PS=[["white","White frame"],["gold","Gold frame"],["leopard","Leopard frame"],["plain","No frame"]],QS=[["stripe","Pink stripes"],["pink","Pink"],["leopard","Leopard"],["black","Black"],["plain","White"]];
 function pinSheet(p){const ph=p&&p.img,o=ph?PS:QS;let st=p?p.style:"stripe";
  open("<h2>"+(ph?"Photo":p?"Words":"Add words")+'</h2><form id="pf">'+(ph?"":fl("What should it say?",'<textarea id="pt" rows="3" maxlength="280" required>'+esc(p?p.t:"")+"</textarea>"))+'<div class="opts" role="group" aria-label="Style">'+o.map(([v,l])=>'<button type="button" class="btn sm" data-st="'+v+'" aria-pressed="'+(v===st)+'">'+l+"</button>").join("")+"</div>"
  +(p?'<div class="opts" role="group" aria-label="Move"><button type="button" class="btn sm" data-m="big">Bigger</button><button type="button" class="btn sm" data-m="small">Smaller</button><button type="button" class="btn sm" data-m="tl">Tilt left</button><button type="button" class="btn sm" data-m="tr">Tilt right</button><button type="button" class="btn sm" data-m="front">Bring to front</button></div>':"")+'<div class="foot">'+(p?'<button type="button" class="btn txt bad" id="pdel">Delete</button>':"")+'<span class="gap"></span><button type="button" class="btn txt" data-x>Cancel</button><button class="btn pri">'+(p?"Done":"Add")+"</button></div></form>",ph?"Photo":"Words");
