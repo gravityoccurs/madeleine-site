@@ -1,0 +1,4 @@
+{
+ "release": "{\"version\": \"0.3.0\", \"file\": \"Lumen-0.3.0.exe\", \"size\": 1526272, \"sha256\": \"eb5c0a2fa1559757b1e250a57a55047d7bcee55ffb51e3f7375c0faefbbaa9d8\", \"notes\": [\"Updates itself: open settings and choose Updates\", \"A Task Manager button on the bar\", \"A list of background apps, with Quit buttons\"]}",
+ "sig": "f497eab499f29c47dc08ca38cfcfef9729f87888dc002e963503411100d70cd078cc0786693798b3f5813132048d6b0996e2f1d7527ab1518aee7167c3d78401"
+}
