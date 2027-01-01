@@ -1,4 +1,4 @@
 {
- "release": "{\"version\": \"0.3.0\", \"file\": \"Lumen-0.3.0.exe\", \"size\": 1526272, \"sha256\": \"eb5c0a2fa1559757b1e250a57a55047d7bcee55ffb51e3f7375c0faefbbaa9d8\", \"notes\": [\"Updates itself: open settings and choose Updates\", \"A Task Manager button on the bar\", \"A list of background apps, with Quit buttons\"]}",
- "sig": "f497eab499f29c47dc08ca38cfcfef9729f87888dc002e963503411100d70cd078cc0786693798b3f5813132048d6b0996e2f1d7527ab1518aee7167c3d78401"
+ "release": "{\"version\": \"0.4.0\", \"file\": \"Lumen-0.4.0.exe\", \"size\": 1574912, \"sha256\": \"db298c78ff64e4ba61a9014bd265e5f2e70516f0b481b601fea589c94ce59611\", \"notes\": [\"Drag the icons on the bar into any order\", \"A + button that adds apps, files, and folders to the bar\", \"File Explorer starts on the left\", \"Right-click any icon to keep it on the bar or remove it\"]}",
+ "sig": "776e348b03c530c32c1f254b2769193e142fb5819331291546b5483e9152d48f2dcbdab5a983ab3662aa1a2350dc0ad924a24d43e13ec1425e750f1bf2ade8cf"
 }
