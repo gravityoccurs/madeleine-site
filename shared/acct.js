@@ -71,8 +71,8 @@ function collection(coll,opts={}){
   syncing=true;setStatus("Syncing…");let changed=false;
   try{owner();let pulled=false;
    if(!c.meta.synced){changed=await exchange([],true);c.meta.synced=1;pulled=true}
-   while(c.dirty.size){const sent={},items=[];
-    for(const id of [...c.dirty].slice(0,40)){const x=c.items.get(id);
+   while(c.dirty.size){const sent={},items=[];let size=0;
+    for(const id of [...c.dirty].slice(0,40)){const x=c.items.get(id);size+=x&&x.img?x.img.length:0;if(size>2.5e6&&items.length)break;
      if(x){const {id:_i,u:_u,...d}=x;sent[id]=x.u;items.push({id,u:x.u,data:d})}else if(c.tombs[id]){sent[id]=c.tombs[id];items.push({id,u:c.tombs[id],del:1})}else c.dirty.delete(id)}
     if(!items.length)continue;
     changed=await exchange(items,false)||changed;pulled=true;

@@ -273,6 +273,8 @@ const setup = db => ready ||= db.batch([
   'CREATE INDEX IF NOT EXISTS together_recs_to ON together_recs (to_u, state)',
   'CREATE TABLE IF NOT EXISTS store_items (user TEXT, coll TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (user, coll, id))',
   'CREATE INDEX IF NOT EXISTS store_by_sync ON store_items (user, coll, s)',
+  'CREATE TABLE IF NOT EXISTS wish_links (token TEXT PRIMARY KEY, user TEXT, list TEXT, at INTEGER, UNIQUE (user, list))',
+  'CREATE TABLE IF NOT EXISTS wish_claims (user TEXT, item TEXT, key TEXT, at INTEGER, PRIMARY KEY (user, item))',
   'CREATE TABLE IF NOT EXISTS pet_games (owner TEXT PRIMARY KEY, v INTEGER, data TEXT)',
   'CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user TEXT, p256dh TEXT, auth TEXT, tz TEXT, care INTEGER DEFAULT 1, partner INTEGER DEFAULT 1, at INTEGER)',
   'CREATE TABLE IF NOT EXISTS push_kv (k TEXT PRIMARY KEY, v TEXT)',
@@ -480,6 +482,15 @@ const STORE = {
     return { k, t, day: day(d.day), end: day(d.end), tm: /^\d{2}:\d{2}$/.test(d.tm) ? d.tm : '', place: tidy(d.place, 150), url: okHttps(d.url), note: tidy(d.note, 400), e: tidy(d.e, 8), list: /^[\w-]{0,40}$/.test(d.list) ? String(d.list || '') : '',
       done: d.done ? 1 : 0, o: sn(d.o, 1e15), who: tidy(d.who, 40), added: sn(d.added, 1e15) };
   } },
+  desk: { max: 2000, page: 60, clean(d) { // Madeleine's Desk: her name, a wishlist, a wish, or something pinned to the vision board
+    const k = ['me', 'list', 'wish', 'pin'].includes(d.k) ? d.k : ''; if (!k) return null;
+    const t = tidy(d.t, k === 'pin' ? 280 : 150), added = sn(d.added, 1e15), img = okJpeg(d.img, 180000);
+    if (k === 'me') return t ? { k, t: t.slice(0, 30) } : null;
+    if (k === 'list') return t ? { k, t: t.slice(0, 40), occ: [...new Set((Array.isArray(d.occ) ? d.occ : []).map(x => tidy(x, 24)).filter(Boolean))].slice(0, 8), gone: d.gone ? 1 : 0, added } : null;
+    if (k === 'wish') return t ? { k, t, url: okHttps(d.url), img, price: tidy(d.price, 20), pd: sn(d.pd, 1e15), note: tidy(d.note, 300), list: /^[\w-]{1,40}$/.test(d.list) ? d.list : 'self', occ: tidy(d.occ, 24), pri: d.pri ? 1 : 0, st: d.st ? 1 : 0, added } : null;
+    const nm = (x, lo, hi, df) => x != null && isFinite(+x) ? Math.round(Math.max(lo, Math.min(hi, +x)) * 100) / 100 : df;
+    return t || img ? { k, t, img, style: tidy(d.style, 12), ar: nm(d.ar, 0.2, 5, 1), x: nm(d.x, -20, 100, 5), y: nm(d.y, 0, 2000, 5), w: nm(d.w, 10, 90, 30), r: nm(d.r, -25, 25, 0), z: sn(d.z, 1e9), added } : null;
+  } },
   shop: { max: 600, clean(d) { // one shopping list line
     const t = tidy(d.t, 160); if (!t) return null;
     return { t, done: d.done ? 1 : 0, r: tidy(d.r, 80), added: sn(d.added, 1e15) };
@@ -520,7 +531,7 @@ function pageFacts(html, base) {
   }
   const title = tidy(unent(meta['og:title'] || ld.name || meta['twitter:title'] || (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ''), 150);
   let img = meta['og:image:secure_url'] || meta['og:image'] || meta['twitter:image'] || ld.image || ''; try { img = img ? new URL(img, base).href : ''; } catch { img = ''; }
-  const amt = meta['product:price:amount'] || meta['og:price:amount'] || ld.price, cur = meta['product:price:currency'] || meta['og:price:currency'] || ld.cur || '';
+  const amt = meta['product:price:amount'] || meta['og:price:amount'] || ld.price || meta.price, cur = meta['product:price:currency'] || meta['og:price:currency'] || ld.cur || meta.pricecurrency || '';
   let price = ''; if (amt != null && isFinite(+String(amt).replace(/,/g, ''))) { const n = (+String(amt).replace(/,/g, '')).toFixed(2); price = !cur || cur === 'USD' ? '$' + n : n + ' ' + cur; }
   return { title, img: okHttps(img), price, site: tidy(meta['og:site_name'], 60) || base.hostname.replace(/^www\./, '') };
 }
@@ -630,6 +641,40 @@ async function petGame(db, me, body, now, later) {
   }
   throw new Oops(409, 'You both tapped at once. Try again.');
 }
+// Public wishlists: anyone with the link can look, and claim a gift so nobody doubles up. No account needed.
+// The person whose list it is must never learn what was claimed. Nothing she signs in to returns claims, and this page only
+// returns them to someone who says they are shopping, never to her own signed-in device.
+const WISH_LISTS = { holidays: { t: 'Holidays', occ: ['Birthday', 'Christmas'] }, self: { t: 'Self-Love', occ: [] } };
+async function publicWish(db, req, body, path, ip, now) {
+  await limit(db, 'wv:' + ip, 1200, 900000, 'That’s a lot of visits. Try again in a few minutes.');
+  const token = String(body.l || ''), link = /^[\w-]{22}$/.test(token) && await db.prepare('SELECT user, list FROM wish_links WHERE token = ?').bind(token).first();
+  need(link, 404, 'This wishlist link isn’t active anymore. Ask for a new one.');
+  const read = async id => { const r = await db.prepare("SELECT data FROM store_items WHERE user = ? AND coll = 'desk' AND id = ? AND del = 0").bind(link.user, id).first(); return r ? JSON.parse(r.data) : null; };
+  const wish = async () => { const id = String(body.id || ''), w = /^[\w-]{1,40}$/.test(id) && await read(id); need(w && w.k === 'wish' && w.list === link.list && !w.st, 404, 'That gift isn’t on the list anymore.'); return { id, w }; };
+  const tok = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
+  const owner = !!tok && !!(await db.prepare('SELECT 1 AS y FROM sessions WHERE hash = ? AND user = ? AND expires > ?').bind(b64(await sha(tok)), link.user, now).first());
+  if (path === '/wish/view') {
+    const rows = (await db.prepare("SELECT id, data FROM store_items WHERE user = ? AND coll = 'desk' AND del = 0").bind(link.user).all()).results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
+    const list = rows.find(r => r.k === 'list' && r.id === link.list) || WISH_LISTS[link.list]; need(list && !list.gone, 404, 'This wishlist link isn’t active anymore. Ask for a new one.');
+    const who = rows.find(r => r.k === 'me')?.t || (await db.prepare('SELECT shown FROM users WHERE id = ?').bind(link.user).first())?.shown || 'Someone';
+    const keys = (Array.isArray(body.keys) ? body.keys : []).slice(0, 200).map(String), mine = new Set(), taken = new Set(), shop = !!body.shop && !owner;
+    if (shop) { const hs = new Set(await Promise.all(keys.map(async k => b64(await sha(k))))); for (const c of (await db.prepare('SELECT item, key FROM wish_claims WHERE user = ?').bind(link.user).all()).results) { taken.add(c.item); if (hs.has(c.key)) mine.add(c.item); } }
+    return { who, owner, list: { t: list.t, occ: list.occ }, items: rows.filter(r => r.k === 'wish' && r.list === link.list && !r.st).sort((a, b) => b.pri - a.pri || b.added - a.added)
+      .map(r => ({ id: r.id, t: r.t, url: r.url, price: r.price, pd: r.pd, note: r.note, occ: r.occ, pri: r.pri, pic: r.img ? 1 : 0, ...(shop ? { taken: taken.has(r.id) ? 1 : 0, mine: mine.has(r.id) ? 1 : 0 } : {}) })) };
+  }
+  if (path === '/wish/img') return { img: (await wish()).w.img };
+  if (path === '/wish/claim' || path === '/wish/unclaim') {
+    await limit(db, 'wc:' + ip, 60, 900000, slowTaps); need(!owner, 403, 'This is your own list, so claiming is off. No peeking!');
+    const k = String(body.key || ''); need(/^[\w-]{20,64}$/.test(k), 400, 'Please reload the page and try again.'); const h = b64(await sha(k));
+    if (path === '/wish/unclaim') { await db.prepare('DELETE FROM wish_claims WHERE user = ? AND item = ? AND key = ?').bind(link.user, String(body.id || ''), h).run(); return { ok: true }; }
+    const { id } = await wish(), r = await db.prepare('INSERT INTO wish_claims (user, item, key, at) VALUES (?, ?, ?, ?) ON CONFLICT(user, item) DO NOTHING').bind(link.user, id, h, now).run();
+    if (r.meta.changes !== 1) { const c = await db.prepare('SELECT key FROM wish_claims WHERE user = ? AND item = ?').bind(link.user, id).first(); need(c && c.key === h, 409, 'Someone just claimed this one.'); }
+    return { ok: true };
+  }
+  throw new Oops(404, 'Not found.');
+}
+const slowTaps = 'That’s a lot of taps. Try again in a few minutes.';
+
 async function handle(req, env, path, origins, later) {
   const db = env.DB; need(db, 500, 'The database is not connected yet.'); await setup(db);
   const len = +(req.headers.get('content-length') || 0); need(len < 5000000, 413, 'That is too large.');
@@ -673,6 +718,8 @@ async function handle(req, env, path, origins, later) {
     need(await crypto.subtle.verify(a.ver, k, pk.alg === -7 ? derToRaw(sig) : sig, msg), 403, "Face ID didn't match. Use your password.");
     return newSession(db, pk);
   }
+
+  if (path.startsWith('/wish/')) return publicWish(db, req, body, path, ip, now);
 
   // Everything below needs a signed-in user.
   const token = (req.headers.get('authorization') || '').replace(/^Bearer /, ''), th = b64(await sha(token));
@@ -726,8 +773,8 @@ async function handle(req, env, path, origins, later) {
       need(c.n < spec.max, 413, 'This list is full.');
       await db.batch(writes);
     }
-    let rows = (await db.prepare('SELECT id, u, s, del, data FROM store_items WHERE user = ? AND coll = ? AND s > ? ORDER BY s, id LIMIT 201').bind(owner, coll, since).all()).results, more = false;
-    if (rows.length > 200) { more = true; const edge = rows[200].s; rows = rows.filter(r => r.s < edge); }
+    const page = spec.page || 200; let rows = (await db.prepare('SELECT id, u, s, del, data FROM store_items WHERE user = ? AND coll = ? AND s > ? ORDER BY s, id LIMIT ?').bind(owner, coll, since, page + 1).all()).results, more = false;
+    if (rows.length > page) { more = true; const edge = rows[page].s; rows = rows.filter(r => r.s < edge); }
     return { now: stamp, more, cursor: rows.length ? rows[rows.length - 1].s : since, items: rows.map(r => ({ id: r.id, u: r.u, del: r.del, data: r.del ? null : JSON.parse(r.data) })) };
   }
   if (path === '/push/key') { const c = await db.prepare("SELECT v FROM push_kv WHERE k = 'cron'").first(); return { key: (await pushKeys(db)).pub, reminders: !!c && now - +c.v < 3 * 3600000 }; }
@@ -746,13 +793,26 @@ async function handle(req, env, path, origins, later) {
     await limit(db, 'pg:' + me.id, 1500, 900000, 'That’s a lot of taps. Try again in a few minutes.');
     try { return await petGame(db, me, body && typeof body === 'object' ? body : {}, now, later); } catch (e) { if (e instanceof PetEngine.PetError) throw new Oops(400, e.message); throw e; }
   }
+  if (path === '/desk/links') return { links: (await db.prepare('SELECT list, token FROM wish_links WHERE user = ?').bind(me.id).all()).results };
+  if (path === '/desk/share') { // turns a wishlist's public link on or off; turning it on again makes a brand new link
+    await limit(db, 'ds:' + me.id, 60, 900000, slow);
+    const list = String(body.list || ''); need(/^[\w-]{1,40}$/.test(list), 400, 'Unknown list.');
+    if (!body.on) { await db.prepare('DELETE FROM wish_links WHERE user = ? AND list = ?').bind(me.id, list).run(); return { token: '' }; }
+    await db.prepare('INSERT INTO wish_links (token, user, list, at) VALUES (?, ?, ?, ?) ON CONFLICT(user, list) DO NOTHING').bind(rand(16), me.id, list, now).run();
+    return { token: (await db.prepare('SELECT token FROM wish_links WHERE user = ? AND list = ?').bind(me.id, list).first()).token };
+  }
   if (path === '/her/preview' || path === '/her/image') { // fills in a wish from a shop link; the picture comes back so the app can shrink and keep its own copy
     await limit(db, 'hp:' + me.id, 80, 900000, 'Too many lookups. Try again in a few minutes.');
     const url = String(body.url || '').trim().slice(0, 600);
     if (path === '/her/preview') {
       const { r, u } = await safeGet(url, 'text/html,application/xhtml+xml');
       need(/html|xml/i.test(r.headers.get('content-type') || 'text/html'), 400, "That link isn't a web page.");
-      const f = pageFacts(new TextDecoder().decode(await readCapped(r, 700000)), u); need(f.title || f.img, 404, 'I could not read that page. You can type the details or add a photo instead.');
+      const f = pageFacts(new TextDecoder().decode(await readCapped(r, 700000)), u);
+      if (!f.price && /\/products\/[^/]+\/?$/.test(u.pathname)) try { // many small shops run on Shopify, which lists the price in a public file
+        const q = await safeGet(u.origin + u.pathname.replace(/\/$/, '') + '.json', 'application/json'), p = JSON.parse(new TextDecoder().decode(await readCapped(q.r, 700000))).product, v = p.variants.find(x => String(x.id) === u.searchParams.get('variant')) || p.variants[0];
+        if (isFinite(+v.price)) f.price = !v.price_currency || v.price_currency === 'USD' ? '$' + (+v.price).toFixed(2) : (+v.price).toFixed(2) + ' ' + v.price_currency;
+      } catch { /* not that kind of shop */ }
+      need(f.title || f.img, 404, 'I could not read that page. You can type the details or add a photo instead.');
       return f;
     }
     const { r } = await safeGet(url, 'image/avif,image/webp,image/png,image/jpeg,image/*'), ty = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();

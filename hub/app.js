@@ -9,6 +9,7 @@ const GROUPS=[
  {name:"Us",items:[
   {id:"pet",name:"Our Pet",desc:"A 3D pet to raise together, with capsules and rewards.",href:"../pet/",img:"../pet/icon-192.png",kw:"pet game gacha capsule coins rewards mini-games"},
   {id:"us",name:"Us",desc:"Trips, plans, and shared lists with Madeleine.",href:"../us/",img:"../us/icon-192.png",kw:"trip plan itinerary shared list together visit"},
+  {id:"desk",name:"Madeleine's Desk",desc:"Her wishlist, vision board, and more to come.",href:"../desk/",img:"../desk/icon-192.png",kw:"madeleine desk wishlist vision board planner money wellness"},
   {id:"her",name:"Her",desc:"Wishlist, favorites, dates, and gift history.",href:"../her/",img:"../her/icon-192.png",kw:"gifts wishlist favorites birthday dates madeleine",hideable:true},
   {id:"sonny",name:"Madeleine's Angels",desc:"Sonny Angel collection tracker.",href:"../sonny/",img:"../sonny/icon-192.png",kw:"sonny angel collection figures"},
   {id:"gifts",name:"Gift Parcel Scrapbook",desc:"A scrapbook of gifts and parcels.",href:"../gifts/",img:"../gifts/icon-192.png",kw:"gift parcel scrapbook"},

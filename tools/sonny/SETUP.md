@@ -76,3 +76,9 @@ Game rules live in `pet/engine.js`. After changing them, run `python3 tools/sonn
 Voucher and partner alerts work as soon as the newest `worker.js` is deployed. The signing key makes itself and lives in the database.
 Care, sickness, and streak reminders need an hourly timer: Workers & Pages, the sonny Worker, Settings, Triggers, Cron Triggers, add `0 * * * *`. It can take up to 15 minutes to start.
 On iPhone, notifications only work from a Home Screen app (iOS 16.4 or later).
+
+## Madeleine's Desk (/desk/) and public wishlists (/wish/)
+
+Madeleine signs in at `/desk/` with the same account as the other apps. Her wishes and vision board are saved to her own account through `/store/sync` (a list called `desk`).
+Each wishlist can have a public link (`/wish/#code`). Friends need no account: they can open the shop page and mark a gift as claimed. Claims live in their own table (`wish_claims`) and are never sent to her desk or to her signed-in devices, so gifts stay a surprise. Turning a link off ends it for good; turning it on again makes a new one.
+Paste the newest `worker.js` to turn it on. No new settings or secrets are needed.
