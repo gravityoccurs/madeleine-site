@@ -10,7 +10,7 @@ const STRIPE="repeating-linear-gradient(90deg,#fde3ea 0 22px,#fff 22px 44px)",te
 const FOLDERS=[
  {id:"wishlist",n:"Wishlist",tex:"black"},{id:"board",n:"Vision Board",tex:"leopard"},
  {id:"money",n:"Money",tex:"foil",soon:["Paychecks and spending","Savings goals","Bills and when they’re due"]},
- {id:"planner",n:"Planner",tex:"stripe",soon:["A calendar you can share with Elliot","To-do lists"]},
+ {id:"planner",n:"Planner",tex:"stripe"},
  {id:"social",n:"Social",tex:"dots",soon:["Post planner and idea bank","Stats for Instagram, TikTok, Snapchat, VSCO, and Pinterest"]},
  {id:"wellness",n:"Wellness",tex:"wings",soon:["Water and habits","Cycle tracking","Skincare routine","Apple Watch fitness"]}];
 
@@ -37,12 +37,12 @@ const head=(f,acts)=>'<div class="bar"><a class="btn txt sm" style="margin-left:
 function render(){
  if(busyPin)return;const app=$("#app"),f=FOLDERS.find(x=>x.id===route());app.classList.toggle("still",still);still=false;
  if(!Acct.session){app.innerHTML='<div class="gate">'+WINGS+'<h1 class="script">'+"Madeleine’s Desk"+'</h1><p>Your wishes, plans, and pretty things, all in one place.</p><button class="btn pri" data-a="login">Sign in</button></div>';return}
- if(!f)return home(app);if(f.id==="wishlist")return wishlist(app,f);if(f.id==="board")return board(app,f);
+ if(!f)return home(app);if(f.id==="wishlist")return wishlist(app,f);if(f.id==="board")return board(app,f);if(f.id==="planner")return planner(app,f);
  app.innerHTML=head(f)+'<p class="mute" style="margin-bottom:10px">This folder is still being made. Here’s what’s going inside.</p><ul class="soon">'+f.soon.map(s=>"<li>"+s+"</li>").join("")+"</ul>"}
 function home(app){
- const w=of("wish").filter(x=>!x.st),n={wishlist:w.length?plural(w.length,"wish"):"",board:of("pin").length?plural(of("pin").length,"pin"):""};
+ const w=of("wish").filter(x=>!x.st),n={wishlist:w.length?plural(w.length,"wish"):"",planner:(x=>x?plural(x,"to-do"):"Open")(of("todo").filter(t=>!t.done).length),board:of("pin").length?plural(of("pin").length,"pin"):""};
  const last=w.sort((a,b)=>b.added-a.added).slice(0,8);
- app.innerHTML=top0()+'<h1 class="hello script"><span>Welcome, </span><span>'+esc(me())+'</span></h1><ul class="folds">'+FOLDERS.map((f,i)=>'<li style="--i:'+i+'"><a class="fold" data-f="'+f.id+'" href="#/'+f.id+'" style="--tex:'+esc(tex(f.tex))+'"><span class="fbox" aria-hidden="true"><i class="ftab"></i><i class="fback"></i><i class="pap b"></i><i class="pap"></i><i class="ffront"></i></span><span class="fname">'+f.n+"<small>"+(f.soon?"Coming soon":n[f.id]||"Start here")+"</small></span></a></li>").join("")+"</ul>"
+ app.innerHTML=top0()+'<h1 class="hello script"><span>Welcome, </span><span>'+esc(me())+'</span></h1>'+todayStrip()+'<ul class="folds">'+FOLDERS.map((f,i)=>'<li style="--i:'+i+'"><a class="fold" data-f="'+f.id+'" href="#/'+f.id+'" style="--tex:'+esc(tex(f.tex))+'"><span class="fbox" aria-hidden="true"><i class="ftab"></i><i class="fback"></i><i class="pap b"></i><i class="pap"></i><i class="ffront"></i></span><span class="fname">'+f.n+"<small>"+(f.soon?"Coming soon":n[f.id]||"Start here")+"</small></span></a></li>").join("")+"</ul>"
   +(last.length?'<section class="lately"><h2>Newest wishes</h2><div class="lrow">'+last.map(x=>'<a href="#/wishlist" data-list="'+esc(x.list)+'">'+pic(x)+esc(x.t.length>34?x.t.slice(0,32).trim()+"…":x.t)+"</a>").join("")+"</div></section>":"")}
 const pic=x=>x.img?'<span class="pic"><img src="'+x.img+'" alt="" loading="lazy" decoding="async"></span>':'<span class="pic none"></span>';
 const HEART='<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.300a4.800 4.800 0 0 1 8.500 3c0 6.300-8.500 11.200-8.500 11.200z"/></svg>';
@@ -170,15 +170,16 @@ function addLink(v){const u=cleanUrl(v);if(!v.trim())return wishSheet();if(!u)re
 // The folder opens, then its cover grows into the page header (and shrinks back when she returns)
 let moving=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function go(id,el){if(moving)return;moving=true;const from=route();
+ if(id&&!el.classList.contains("fold"))el=document.querySelector('.fold[data-f="'+id+'"]')||el;
  if(id&&!calm()){el.classList.add("open");await wait(330)}
- const swap=()=>{history.pushState(null,"",id?"#/"+id:"#/");arrange=false;still=!id;render();scrollTo(0,0);if(!id){const f=document.querySelector('[data-f="'+from+'"] .ffront');if(f)f.style.viewTransitionName="cover"}else{const c=$(".cover");if(c)c.style.viewTransitionName="cover"}};
+ const swap=()=>{history.pushState(null,"",id?"#/"+id:"#/");arrange=false;if(id==="planner")palAt=0;still=!id;render();scrollTo(0,0);if(!id){const f=document.querySelector('.fold[data-f="'+from+'"] .ffront');if(f)f.style.viewTransitionName="cover"}else{const c=$(".cover");if(c)c.style.viewTransitionName="cover"}};
  if(!document.startViewTransition||calm()){swap();moving=false}
  else{const s=id?el.querySelector(".ffront"):$(".cover");if(s)s.style.viewTransitionName="cover";const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{}).finally(()=>{$$(".cover,.ffront").forEach(x=>x.style.viewTransitionName="");moving=false})}}
 addEventListener("popstate",()=>{arrange=false;if(sheet.open)sheet.close();render();scrollTo(0,0)});
 
 // ---------- go ----------
 let was=!!Acct.session;
-Acct.onSignIn=()=>{links={};linksAt=0;was=true;render();loadLinks(true)};
-Acct.on(()=>{if(was!==!!Acct.session){was=!!Acct.session;if(!was){links={};Acct.wr("desk-links",null);if(sheet.open)sheet.close()}render()}else if(!route()&&was){const b=$('.bar [data-a="settings"]');if(b)b.textContent=/Unknown list|switched on/.test(Acct.status)?"Not saving yet":/Offline/.test(Acct.status)?"Offline":"Settings"}});
-Promise.all([col.ready,Promise.race([document.fonts.load("40px Aston"),wait(1500)]),wait(calm()?0:900)]).then(()=>{render();$("#splash").classList.add("off");Acct.sync();loadLinks()});
+Acct.onSignIn=()=>{links={};linksAt=0;was=true;pal=null;render();loadLinks(true);loadPal(true)};
+Acct.on(()=>{if(was!==!!Acct.session){was=!!Acct.session;if(!was){links={};Acct.wr("desk-links",null);pal=null;Acct.wr("desk-pal",null);if(sheet.open)sheet.close()}render()}else if(!route()&&was){const b=$('.bar [data-a="settings"]');if(b)b.textContent=/Unknown list|switched on/.test(Acct.status)?"Not saving yet":/Offline/.test(Acct.status)?"Offline":"Settings"}});
+const boot=()=>Promise.all([col.ready,Promise.race([document.fonts.load("40px Aston"),wait(1500)]),wait(calm()?0:900)]).then(()=>{render();$("#splash").classList.add("off");Acct.sync();loadLinks();loadPal()});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

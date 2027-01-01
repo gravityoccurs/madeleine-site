@@ -482,12 +482,15 @@ const STORE = {
     return { k, t, day: day(d.day), end: day(d.end), tm: /^\d{2}:\d{2}$/.test(d.tm) ? d.tm : '', place: tidy(d.place, 150), url: okHttps(d.url), note: tidy(d.note, 400), e: tidy(d.e, 8), list: /^[\w-]{0,40}$/.test(d.list) ? String(d.list || '') : '',
       done: d.done ? 1 : 0, o: sn(d.o, 1e15), who: tidy(d.who, 40), added: sn(d.added, 1e15) };
   } },
-  desk: { max: 2000, page: 60, clean(d) { // Madeleine's Desk: her name, a wishlist, a wish, or something pinned to the vision board
-    const k = ['me', 'list', 'wish', 'pin'].includes(d.k) ? d.k : ''; if (!k) return null;
+  desk: { max: 5000, page: 60, clean(d) { // Madeleine's Desk: her name, a wishlist, a wish, or something pinned to the vision board
+    const k = ['me', 'list', 'wish', 'pin', 'ev', 'todo'].includes(d.k) ? d.k : ''; if (!k) return null;
     const t = tidy(d.t, k === 'pin' ? 280 : 150), added = sn(d.added, 1e15), img = okJpeg(d.img, 180000);
     if (k === 'me') return t ? { k, t: t.slice(0, 30) } : null;
     if (k === 'list') return t ? { k, t: t.slice(0, 40), occ: [...new Set((Array.isArray(d.occ) ? d.occ : []).map(x => tidy(x, 24)).filter(Boolean))].slice(0, 8), gone: d.gone ? 1 : 0, added } : null;
     if (k === 'wish') return t ? { k, t, url: okHttps(d.url), img, price: tidy(d.price, 20), pd: sn(d.pd, 1e15), note: tidy(d.note, 300), list: /^[\w-]{1,40}$/.test(d.list) ? d.list : 'self', occ: tidy(d.occ, 24), pri: d.pri ? 1 : 0, st: d.st ? 1 : 0, added } : null;
+    const day = x => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? x : '', hm = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : '';
+    if (k === 'todo') return t ? { k, t, day: day(d.day), done: d.done ? 1 : 0, dn: sn(d.dn, 1e15), added } : null;
+    if (k === 'ev') return t && day(d.day) ? { k, t, day: d.day, end: day(d.end), tm: hm(d.tm), te: hm(d.te), rep: ['d', 'w', 'b', 'm', 'y'].includes(d.rep) ? d.rep : '', un: day(d.un), col: ['pink', 'rose', 'gold', 'tan', 'black'].includes(d.col) ? d.col : 'pink', note: tidy(d.note, 400), sh: d.sh ? 1 : 0, tz: /^[\w/+-]{1,60}$/.test(d.tz) ? d.tz : '', added } : null;
     const nm = (x, lo, hi, df) => x != null && isFinite(+x) ? Math.round(Math.max(lo, Math.min(hi, +x)) * 100) / 100 : df;
     return t || img ? { k, t, img, style: tidy(d.style, 12), ar: nm(d.ar, 0.2, 5, 1), x: nm(d.x, -20, 100, 5), y: nm(d.y, 0, 2000, 5), w: nm(d.w, 10, 90, 30), r: nm(d.r, -25, 25, 0), z: sn(d.z, 1e9), added } : null;
   } },
@@ -792,6 +795,13 @@ async function handle(req, env, path, origins, later) {
   if (path === '/pet') {
     await limit(db, 'pg:' + me.id, 1500, 900000, 'That’s a lot of taps. Try again in a few minutes.');
     try { return await petGame(db, me, body && typeof body === 'object' ? body : {}, now, later); } catch (e) { if (e instanceof PetEngine.PetError) throw new Oops(400, e.message); throw e; }
+  }
+  if (path === '/desk/partner') { // the linked person's calendar: only events they chose to share, and nothing else from their desk
+    await limit(db, 'dp:' + me.id, 300, 900000, 'Checking too often. Try again in a few minutes.');
+    const lk = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(me.id).first();
+    if (!lk) return { name: '', events: [], incoming: (await db.prepare('SELECT u.shown FROM together_links l JOIN users u ON u.id = l.a WHERE l.b = ? AND l.ok = 0').bind(me.id).all()).results.map(r => r.shown) };
+    const other = lk.a === me.id ? lk.b : lk.a, rows = (await db.prepare("SELECT id, data FROM store_items WHERE user = ? AND coll = 'desk' AND del = 0 AND json_extract(data, '$.k') = 'ev' AND json_extract(data, '$.sh') = 1 LIMIT 2000").bind(other).all()).results;
+    return { name: (await db.prepare('SELECT shown FROM users WHERE id = ?').bind(other).first())?.shown || '', incoming: [], events: rows.map(r => { const { k, sh, added, ...e } = JSON.parse(r.data); return { id: r.id, ...e }; }) };
   }
   if (path === '/desk/links') return { links: (await db.prepare('SELECT list, token FROM wish_links WHERE user = ?').bind(me.id).all()).results };
   if (path === '/desk/share') { // turns a wishlist's public link on or off; turning it on again makes a brand new link

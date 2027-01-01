@@ -82,3 +82,4 @@ On iPhone, notifications only work from a Home Screen app (iOS 16.4 or later).
 Madeleine signs in at `/desk/` with the same account as the other apps. Her wishes and vision board are saved to her own account through `/store/sync` (a list called `desk`).
 Each wishlist can have a public link (`/wish/#code`). Friends need no account: they can open the shop page and mark a gift as claimed. Claims live in their own table (`wish_claims`) and are never sent to her desk or to her signed-in devices, so gifts stay a surprise. Turning a link off ends it for good; turning it on again makes a new one.
 Paste the newest `worker.js` to turn it on. No new settings or secrets are needed.
+The Planner keeps events and to-dos in the same `desk` list. Two linked accounts (the same link as Us, Anime, and Pet) see only the events each one marks as shared, through `/desk/partner`. It needs the newest `worker.js`; until then the Planner shows a notice and pauses adding.
