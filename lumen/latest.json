@@ -1,4 +1,4 @@
 {
- "release": "{\"version\": \"0.4.0\", \"file\": \"Lumen-0.4.0.exe\", \"size\": 1574912, \"sha256\": \"db298c78ff64e4ba61a9014bd265e5f2e70516f0b481b601fea589c94ce59611\", \"notes\": [\"Drag the icons on the bar into any order\", \"A + button that adds apps, files, and folders to the bar\", \"File Explorer starts on the left\", \"Right-click any icon to keep it on the bar or remove it\"]}",
- "sig": "776e348b03c530c32c1f254b2769193e142fb5819331291546b5483e9152d48f2dcbdab5a983ab3662aa1a2350dc0ad924a24d43e13ec1425e750f1bf2ade8cf"
+ "release": "{\"version\": \"0.4.1\", \"file\": \"Lumen-0.4.1.exe\", \"size\": 1575936, \"sha256\": \"3afd0cd54806de7949a4431f774e2a0776dfac884013c7daf5fb7f9b5e340513\", \"notes\": [\"Clicking an icon on the bar now brings back a minimized window\"]}",
+ "sig": "870fd2da3e3759b60b959a0ffe677134f0a327020614122622cc3c7793075065f798a99cbc58e43352905bc21d9e78e70704af3825f38edfcc1715358d6567f9"
 }
