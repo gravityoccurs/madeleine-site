@@ -63,4 +63,3 @@ $("#app").addEventListener("click",async e=>{const t=e.target.closest("[data-m],
  if(d.m)return MA[d.m]();if(d.mt){mtab=d.mt;return render()}
  if(d.tx){const x=Vault.get(d.tx);return x&&txSheet(x.type,x)}if(d.bill)return billSheet(Vault.get(d.bill));if(d.goal)return goalSheet(Vault.get(d.goal));if(d.save)return txSheet("save",null,{goal:d.save,day:now0()});
  if(d.paid){const b=Vault.get(d.paid),due_=b&&billDue(b);if(!due_)return;t.disabled=true;const r=t.getBoundingClientRect();try{await Vault.put({m:"tx",type:"out",amt:b.amt,cat:b.cat,t:b.t,day:now0(),added:Date.now()});await Vault.put({...b,paid:due_});sparkle(r.left+r.width/2,r.top,12);toast("Paid, and added to this month");still=true;render()}catch{t.disabled=false}}});
-boot();
