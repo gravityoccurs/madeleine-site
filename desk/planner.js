@@ -84,4 +84,3 @@ $("#app").addEventListener("submit",e=>{if(e.target.id!=="tdf")return;e.preventD
 let tx0=null;$("#app").addEventListener("touchstart",e=>{tx0=e.target.closest("#days")&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 $("#app").addEventListener("touchend",e=>{if(!tx0)return;const x=e.changedTouches[0].clientX-tx0[0],y=e.changedTouches[0].clientY-tx0[1];tx0=null;if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*2)move(x<0?1:-1)},{passive:true});
 setInterval(()=>{if(document.visibilityState==="visible"&&route()==="planner"&&!sheet.open)loadPal()},60000);
-boot();

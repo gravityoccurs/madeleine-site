@@ -273,6 +273,7 @@ const setup = db => ready ||= db.batch([
   'CREATE INDEX IF NOT EXISTS together_recs_to ON together_recs (to_u, state)',
   'CREATE TABLE IF NOT EXISTS store_items (user TEXT, coll TEXT, id TEXT, u INTEGER, s INTEGER, del INTEGER, data TEXT, PRIMARY KEY (user, coll, id))',
   'CREATE INDEX IF NOT EXISTS store_by_sync ON store_items (user, coll, s)',
+  'CREATE TABLE IF NOT EXISTS desk_vaults (user TEXT PRIMARY KEY, kid TEXT, data TEXT)',
   'CREATE TABLE IF NOT EXISTS wish_links (token TEXT PRIMARY KEY, user TEXT, list TEXT, at INTEGER, UNIQUE (user, list))',
   'CREATE TABLE IF NOT EXISTS wish_claims (user TEXT, item TEXT, key TEXT, at INTEGER, PRIMARY KEY (user, item))',
   'CREATE TABLE IF NOT EXISTS pet_games (owner TEXT PRIMARY KEY, v INTEGER, data TEXT)',
@@ -493,6 +494,9 @@ const STORE = {
     if (k === 'ev') return t && day(d.day) ? { k, t, day: d.day, end: day(d.end), tm: hm(d.tm), te: hm(d.te), rep: ['d', 'w', 'b', 'm', 'y'].includes(d.rep) ? d.rep : '', un: day(d.un), col: ['pink', 'rose', 'gold', 'tan', 'black'].includes(d.col) ? d.col : 'pink', note: tidy(d.note, 400), sh: d.sh ? 1 : 0, tz: /^[\w/+-]{1,60}$/.test(d.tz) ? d.tz : '', added } : null;
     const nm = (x, lo, hi, df) => x != null && isFinite(+x) ? Math.round(Math.max(lo, Math.min(hi, +x)) * 100) / 100 : df;
     return t || img ? { k, t, img, style: tidy(d.style, 12), ar: nm(d.ar, 0.2, 5, 1), x: nm(d.x, -20, 100, 5), y: nm(d.y, 0, 2000, 5), w: nm(d.w, 10, 90, 30), r: nm(d.r, -25, 25, 0), z: sn(d.z, 1e9), added } : null;
+  } },
+  deskx: { max: 30000, page: 500, clean(d) { // locked things from her desk (money, wellness): scrambled on her device, so the server only ever sees noise
+    return /^[\w-]{20,8000}$/.test(d.c) && /^[\w-]{16}$/.test(d.iv) ? { c: d.c, iv: d.iv } : null;
   } },
   shop: { max: 600, clean(d) { // one shopping list line
     const t = tidy(d.t, 160); if (!t) return null;
@@ -802,6 +806,21 @@ async function handle(req, env, path, origins, later) {
     if (!lk) return { name: '', events: [], incoming: (await db.prepare('SELECT u.shown FROM together_links l JOIN users u ON u.id = l.a WHERE l.b = ? AND l.ok = 0').bind(me.id).all()).results.map(r => r.shown) };
     const other = lk.a === me.id ? lk.b : lk.a, rows = (await db.prepare("SELECT id, data FROM store_items WHERE user = ? AND coll = 'desk' AND del = 0 AND json_extract(data, '$.k') = 'ev' AND json_extract(data, '$.sh') = 1 LIMIT 2000").bind(other).all()).results;
     return { name: (await db.prepare('SELECT shown FROM users WHERE id = ?').bind(other).first())?.shown || '', incoming: [], events: rows.map(r => { const { k, sh, added, ...e } = JSON.parse(r.data); return { id: r.id, ...e }; }) };
+  }
+  if (path === '/desk/vault') { // her locked key. The passphrase never comes here. An existing key can only be re-locked (same kid), never replaced, so two devices can't clash
+    await limit(db, 'dv:' + me.id, 120, 900000, slow);
+    const v = body.set;
+    if (v) {
+      need([v.kid, v.salt, v.iv, v.w].every(x => typeof x === 'string' && /^[\w-]{16,100}$/.test(x)) && v.iter >= 300000 && v.iter <= 5000000, 400, 'Please reload the page and try again.');
+      const r = await db.prepare('INSERT INTO desk_vaults (user, kid, data) VALUES (?1, ?2, ?3) ON CONFLICT(user) DO UPDATE SET data = excluded.data WHERE desk_vaults.kid = excluded.kid').bind(me.id, v.kid, JSON.stringify({ kid: v.kid, salt: v.salt, iv: v.iv, w: v.w, iter: Math.floor(v.iter) })).run();
+      need(r.meta.changes === 1, 409, 'A passphrase was already set on another device. Use that one.');
+    }
+    if (body.reset) await db.batch([
+      db.prepare("UPDATE store_items SET del = 1, data = '', u = ?1, s = ?1 WHERE user = ?2 AND coll = 'deskx' AND EXISTS (SELECT 1 FROM desk_vaults WHERE user = ?2 AND kid = ?3)").bind(Date.now(), me.id, String(body.reset)),
+      db.prepare('DELETE FROM desk_vaults WHERE user = ? AND kid = ?').bind(me.id, String(body.reset)),
+    ]);
+    const row = await db.prepare('SELECT data FROM desk_vaults WHERE user = ?').bind(me.id).first();
+    return { vault: row ? JSON.parse(row.data) : null };
   }
   if (path === '/desk/links') return { links: (await db.prepare('SELECT list, token FROM wish_links WHERE user = ?').bind(me.id).all()).results };
   if (path === '/desk/share') { // turns a wishlist's public link on or off; turning it on again makes a brand new link

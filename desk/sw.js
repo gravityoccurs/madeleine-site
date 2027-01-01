@@ -1,6 +1,6 @@
 // App files: newest from the network, saved copy when offline.
-const APP='desk-app-v2';
-self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','style.css','app.js','planner.js','../shared/acct.js','../sonny/config.js','fonts/aston.woff2','fonts/jost.woff2','img/leopard.webp','img/foil.webp','img/dots.webp','img/wings.webp','img/strip-leopard.webp','img/wing-l.webp','img/wing-r.webp'])).then(()=>self.skipWaiting())));
+const APP='desk-app-v3';
+self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','style.css','app.js','planner.js','vault.js','money.js','../shared/acct.js','../sonny/config.js','fonts/aston.woff2','fonts/jost.woff2','img/leopard.webp','img/foil.webp','img/dots.webp','img/wings.webp','img/strip-leopard.webp','img/wing-l.webp','img/wing-r.webp'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("desk-")&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
