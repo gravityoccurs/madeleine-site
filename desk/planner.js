@@ -10,12 +10,12 @@ const tzShort=(tz,day)=>{try{return new Intl.DateTimeFormat("en-US",{timeZone:tz
 const REP=[["","Doesn’t repeat"],["d","Every day"],["w","Every week"],["b","Every 2 weeks"],["m","Every month"],["y","Every year"]];
 const COLS=[["pink","Pink"],["rose","Rose"],["gold","Gold"],["tan","Tan"],["black","Black"]];
 let sel=now0(),mon=sel.slice(0,7),showDone=false,showPal=Acct.rd("desk-showpal",true),slide="";
-let pal=Acct.rd("desk-pal",null),palAt=0,inv=[],ready2=Acct.rd("desk-planner-ok",false),oldServer=false;
+let pal=Acct.rd("desk-pal",null),palAt=0,inv=[],sv=Acct.rd("desk-sv",0),ready2=Acct.rd("desk-planner-ok",false),oldServer=false;
 const palOk=()=>pal&&Acct.session&&pal.me===norm(Acct.session.user)?pal:null;
 async function loadPal(force){if(!Acct.session||(!force&&Date.now()-palAt<45000))return;palAt=Date.now();
- try{const r=await Acct.call("/desk/partner");ready2=true;oldServer=false;Acct.wr("desk-planner-ok",true);pal={me:norm(Acct.session.user),name:(r.name||"").replace(/^./,c=>c.toUpperCase()),ev:r.events||[]};inv=r.incoming||[];Acct.wr("desk-pal",pal)}
+ try{const r=await Acct.call("/desk/partner");ready2=true;oldServer=false;sv=r.v||1;Acct.wr("desk-sv",sv);Acct.wr("desk-planner-ok",true);pal={me:norm(Acct.session.user),name:(r.name||"").replace(/^./,c=>c.toUpperCase()),ev:r.events||[]};inv=r.incoming||[];Acct.wr("desk-pal",pal)}
  catch(e){if(e.status===404)oldServer=true;else return}
- if(route()==="planner"||!route()){still=true;render()}}
+ if(/^(planner|social)?$/.test(route())){still=true;render()}}
 function starts(e,n){ // does a copy of this event begin on day n?
  const s=dn(e.day);if(n<s||(e.un&&e.rep&&n>dn(e.un)))return false;if(n===s)return true;const k=n-s;
  if(e.rep==="d")return true;if(e.rep==="w")return k%7===0;if(e.rep==="b")return k%14===0;
@@ -50,7 +50,7 @@ function planner(app,f){const P=palOk(),keep=$("#tdn")?$("#tdn").value:"",foc=do
  +(done.length?'<button class="btn sm txt" style="margin:14px 0 0 -10px" data-p="done" aria-expanded="'+showDone+'">'+(showDone?"Hide finished":"Show finished ("+done.length+")")+"</button>"+(showDone?'<ul class="tds">'+done.map(tdRow).join("")+"</ul>":""):"")+"</section>";
  slide="";if(keep||foc){const i=$("#tdn");i.value=keep;if(foc)i.focus()}loadPal()}
 // what the home screen shows for today
-function todayStrip(){const T=now0(),a=onDay(T),t=of("todo").filter(x=>!x.done&&x.day&&x.day<=T);if(!a.length&&!t.length)return"";const L=[...a.map(o=>[o.e.t,when(o)+(o.his?" · "+o.his:"")]),...t.map(x=>[x.t,x.day<T?"Overdue":"To-do"])];
+function todayStrip(){const T=now0(),a=onDay(T),t=of("todo").filter(x=>!x.done&&x.day&&x.day<=T);const po=of("post").filter(p=>p.st!=="posted"&&p.day&&p.day===T);if(!a.length&&!t.length&&!po.length)return"";const L=[...po.map(p=>[p.t,"To post"+(p.tm?" at "+fmtT(p.tm):"")]),...a.map(o=>[o.e.t,when(o)+(o.his?" · "+o.his:"")]),...t.map(x=>[x.t,x.day<T?"Overdue":"To-do"])];
  return'<a class="tday" href="#/planner" data-f="planner" aria-label="Today, open planner"><b>Today</b><span>'+L.slice(0,3).map(([x,y])=>"<span>"+esc(x)+" <small>"+esc(y)+"</small></span>").join("")+(L.length>3?"<small>and "+(L.length-3)+" more</small>":"")+"</span></a>"}
 const canAdd=()=>{if(ready2&&!oldServer)return true;toast(oldServer?"The planner isn’t switched on at the server yet":"Connect to the internet once to start your planner");loadPal(true);return false};
 const sw=(id,l,on)=>'<label class="sw"><span>'+l+'</span><input type="checkbox" role="switch" id="'+id+'"'+(on?" checked":"")+"></label>";

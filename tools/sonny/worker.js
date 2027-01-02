@@ -484,12 +484,15 @@ const STORE = {
       done: d.done ? 1 : 0, o: sn(d.o, 1e15), who: tidy(d.who, 40), added: sn(d.added, 1e15) };
   } },
   desk: { max: 5000, page: 60, clean(d) { // Madeleine's Desk: her name, a wishlist, a wish, or something pinned to the vision board
-    const k = ['me', 'list', 'wish', 'pin', 'ev', 'todo'].includes(d.k) ? d.k : ''; if (!k) return null;
+    const k = ['me', 'list', 'wish', 'pin', 'ev', 'todo', 'post', 'soc'].includes(d.k) ? d.k : ''; if (!k) return null;
     const t = tidy(d.t, k === 'pin' ? 280 : 150), added = sn(d.added, 1e15), img = okJpeg(d.img, 180000);
     if (k === 'me') return t ? { k, t: t.slice(0, 30) } : null;
     if (k === 'list') return t ? { k, t: t.slice(0, 40), occ: [...new Set((Array.isArray(d.occ) ? d.occ : []).map(x => tidy(x, 24)).filter(Boolean))].slice(0, 8), gone: d.gone ? 1 : 0, added } : null;
     if (k === 'wish') return t ? { k, t, url: okHttps(d.url), img, price: tidy(d.price, 20), pd: sn(d.pd, 1e15), note: tidy(d.note, 300), list: /^[\w-]{1,40}$/.test(d.list) ? d.list : 'self', occ: tidy(d.occ, 24), pri: d.pri ? 1 : 0, st: d.st ? 1 : 0, added } : null;
     const day = x => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? x : '', hm = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : '';
+    const PL = ['instagram', 'tiktok', 'snapchat', 'vsco', 'pinterest'];
+    if (k === 'post') return t ? { k, t, plats: PL.filter(p => Array.isArray(d.plats) && d.plats.includes(p)), st: ['idea', 'draft', 'ready', 'posted'].includes(d.st) ? d.st : 'idea', day: day(d.day), tm: hm(d.tm), cap: String(d.cap ?? '').trim().slice(0, 2200), img, added } : null;
+    if (k === 'soc') return t ? { k, t: t.slice(0, 60), hist: (Array.isArray(d.hist) ? d.hist : []).slice(-120).map(x => ({ day: day(x?.day), n: sn(x?.n, 1e11), v: sn(x?.v, 1e12) })).filter(x => x.day), added } : null;
     if (k === 'todo') return t ? { k, t, day: day(d.day), done: d.done ? 1 : 0, dn: sn(d.dn, 1e15), added } : null;
     if (k === 'ev') return t && day(d.day) ? { k, t, day: d.day, end: day(d.end), tm: hm(d.tm), te: hm(d.te), rep: ['d', 'w', 'b', 'm', 'y'].includes(d.rep) ? d.rep : '', un: day(d.un), col: ['pink', 'rose', 'gold', 'tan', 'black'].includes(d.col) ? d.col : 'pink', note: tidy(d.note, 400), sh: d.sh ? 1 : 0, tz: /^[\w/+-]{1,60}$/.test(d.tz) ? d.tz : '', added } : null;
     const nm = (x, lo, hi, df) => x != null && isFinite(+x) ? Math.round(Math.max(lo, Math.min(hi, +x)) * 100) / 100 : df;
@@ -803,9 +806,9 @@ async function handle(req, env, path, origins, later) {
   if (path === '/desk/partner') { // the linked person's calendar: only events they chose to share, and nothing else from their desk
     await limit(db, 'dp:' + me.id, 300, 900000, 'Checking too often. Try again in a few minutes.');
     const lk = await db.prepare('SELECT a, b FROM together_links WHERE ok = 1 AND (a = ?1 OR b = ?1)').bind(me.id).first();
-    if (!lk) return { name: '', events: [], incoming: (await db.prepare('SELECT u.shown FROM together_links l JOIN users u ON u.id = l.a WHERE l.b = ? AND l.ok = 0').bind(me.id).all()).results.map(r => r.shown) };
+    if (!lk) return { v: 2, name: '', events: [], incoming: (await db.prepare('SELECT u.shown FROM together_links l JOIN users u ON u.id = l.a WHERE l.b = ? AND l.ok = 0').bind(me.id).all()).results.map(r => r.shown) };
     const other = lk.a === me.id ? lk.b : lk.a, rows = (await db.prepare("SELECT id, data FROM store_items WHERE user = ? AND coll = 'desk' AND del = 0 AND json_extract(data, '$.k') = 'ev' AND json_extract(data, '$.sh') = 1 LIMIT 2000").bind(other).all()).results;
-    return { name: (await db.prepare('SELECT shown FROM users WHERE id = ?').bind(other).first())?.shown || '', incoming: [], events: rows.map(r => { const { k, sh, added, ...e } = JSON.parse(r.data); return { id: r.id, ...e }; }) };
+    return { v: 2, name: (await db.prepare('SELECT shown FROM users WHERE id = ?').bind(other).first())?.shown || '', incoming: [], events: rows.map(r => { const { k, sh, added, ...e } = JSON.parse(r.data); return { id: r.id, ...e }; }) };
   }
   if (path === '/desk/vault') { // her locked key. The passphrase never comes here. An existing key can only be re-locked (same kid), never replaced, so two devices can't clash
     await limit(db, 'dv:' + me.id, 120, 900000, slow);

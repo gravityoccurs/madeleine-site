@@ -67,4 +67,3 @@ $("#app").addEventListener("click",e=>{const t=e.target.closest("[data-w],[data-
  if(d.cup){const n=+d.cup;return void upd("wd",wday,r=>{const v=(r.w||0)===n?n-1:n;if(v===wset().water)pop(20);return{...r,w:v}})}
  if(d.hab){const on=t.closest(".td").classList.toggle("done");if(on)pop(9);return void upd("wd",wday,r=>({...r,h:{...r.h,[d.hab]:on?1:0}}))}
  if(d.sk){const on=t.closest(".td").classList.toggle("done");return void upd("wd",wday,r=>{const s={...r.sk},k={...s[d.sk],[d.n]:on?1:0};s[d.sk]=k;if(on&&wset()[d.sk].every(n=>k[n]))pop(20);return{...r,sk:s}})}});
-boot();
