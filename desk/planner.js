@@ -62,7 +62,7 @@ function evSheet(x){const P=palOk(),who=P&&P.name,d=x||{t:"",day:sel,end:"",tm:"
  +'<p class="err" id="eerr" role="alert"></p><div class="foot">'+(x?'<button type="button" class="btn txt bad" id="edel">Delete</button>':"")+'<span class="gap"></span><button type="button" class="btn txt" data-x>Cancel</button><button class="btn pri">Save</button></div></form>',"Event");
  const upd=()=>{$("#ehr").hidden=$("#eall").checked;$("#euw").style.visibility=$("#er").value?"":"hidden"};upd();$("#eall").onchange=$("#er").onchange=upd;let ld=d.day;
  $("#ed").onchange=e=>{const v=e.target.value,en=$("#ee");if(!v)return;if(en.value)en.value=ds(dn(en.value)+dn(v)-dn(ld));ld=v};
- $$("[data-c]").forEach(b=>b.onclick=()=>{c=b.dataset.c;$$("[data-c]").forEach(z=>z.setAttribute("aria-pressed",z===b))});if(!x)$("#et").focus();
+ $$("[data-c]").forEach(b=>b.onclick=()=>{c=b.dataset.c;$$("[data-c]").forEach(z=>z.setAttribute("aria-pressed",z===b))});if(!x)caret($("#et"));
  if(x)confirmBtn($("#edel"),()=>{sheet.close();col.remove(x.id);toast(x.rep?"Every one was deleted":"Deleted")});
  $("#ef").onsubmit=e=>{e.preventDefault();const E=t=>{$("#eerr").textContent=t},t=$("#et").value.trim(),day=$("#ed").value,end=$("#ee").value,all=$("#eall").checked,tm=all?"":$("#em").value,te=all?"":$("#en").value,rep=$("#er").value,un=rep?$("#eu").value:"";
   if(!t)return E("Give it a name first.");if(!day)return E("Pick a day.");if(end&&end<day)return E("It can’t end before it starts.");if(!all&&!tm)return E("Pick a time, or switch on All day.");if(te&&te<=tm&&(!end||end===day))return E("The end time is before the start time.");if(un&&un<day)return E("The repeat ends before it starts.");

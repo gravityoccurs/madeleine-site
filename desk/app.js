@@ -4,6 +4,8 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=Acct.esc;
 Acct.init("desk");
 let toastT;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2800)};
+// On a phone, opening a pop-up should not throw the keyboard up. She taps the box she wants.
+const caret=el=>{if(!matchMedia("(pointer:coarse)").matches)el.focus()};
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const WINGS='<div class="wings" aria-hidden="true"><img src="img/wing-l.webp" alt=""><img src="img/wing-r.webp" alt=""></div>';
 const STRIPE="repeating-linear-gradient(90deg,#fde3ea 0 22px,#fff 22px 44px)",tex=n=>n==="stripe"?STRIPE:n==="black"?"linear-gradient(#111,#111)":"url(img/"+n+".webp)";
@@ -30,12 +32,16 @@ async function loadLinks(force){if(!Acct.session||(!force&&Date.now()-linksAt<60
 const linkFor=id=>links[id]?location.origin+"/wish/#"+links[id]:"";
 
 // ---------- pages ----------
+const homeBox=document.createElement("div");homeBox.style.display="contents";
 let still=false,homeHtml="",homeSeen=false,cur="holidays",occ="",got=false,arrange=false,busyPin=false;
 const route=()=>location.hash.replace(/^#\/?/,"").split("/")[0];
 const top0=()=>{const s=Acct.status,bad=/Unknown list|switched on/.test(s);return'<div class="bar"><span>'+new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})+'</span><button class="btn txt sm" data-a="settings">'+(bad?"Not saving yet":/Offline/.test(s)?"Offline":"Settings")+"</button></div>"};
-const head=(f,acts)=>'<div class="bar"><a class="btn txt sm" style="margin-left:-10px" href="#/" data-a="home">‹ Desk</a><button class="btn txt sm" data-a="settings">Settings</button></div><div class="cover" style="--tex:'+esc(tex(/stripe|black/.test(f.tex)?f.tex:"strip-"+f.tex))+'"></div><div class="ptop"><h1 class="script">'+f.n+'</h1><div class="acts">'+(acts||"")+"</div></div>";
-function render(){
- if(busyPin)return;const app=$("#app"),f=FOLDERS.find(x=>x.id===route());if(f||!Acct.session)homeHtml="";app.classList.toggle("still",still||(!f&&homeSeen));still=false;
+const head=(f,acts)=>'<div class="bar"><a class="btn txt sm" style="margin-left:-10px" href="#/" data-a="home">‹ Desk</a><button class="btn txt sm" data-a="settings">Settings</button></div><div class="cover" style="--tex:'+esc(tex(/stripe|black/.test(f.tex)?f.tex:"strip-"+f.tex))+'"></div><div class="ptop"><h1 class="script'+(f.n.length>9?" long":"")+'">'+f.n+'</h1><div class="acts">'+(acts||"")+"</div></div>";
+const shot=()=>{const m=new Map();$$("#app img").forEach(i=>{const k=i.getAttribute("src");if(k.startsWith("data:"))m.set(k,i)});return m};
+const reuse=m=>{if(m.size)$$("#app img").forEach(i=>{const k=i.getAttribute("src"),o=m.get(k);if(o&&o!==i&&!o.isConnected){m.delete(k);o.style.cssText=i.style.cssText;i.replaceWith(o)}})};
+function render(){if(busyPin)return;const m=shot();paint();reuse(m)}
+function paint(){
+ const app=$("#app"),f=FOLDERS.find(x=>x.id===route());if(!Acct.session)homeHtml="";app.classList.toggle("still",still||(!f&&homeSeen));still=false;
  if(!Acct.session){app.innerHTML='<div class="gate">'+WINGS+'<h1 class="script">'+"Madeleine’s Desk"+'</h1><p>Your wishes, plans, and pretty things, all in one place.</p><button class="btn pri" data-a="login">Sign in</button></div>';return}
  if(!f)return home(app);if(f.id==="wishlist")return wishlist(app,f);if(f.id==="board")return board(app,f);if(f.id==="planner")return planner(app,f);if(f.id==="money")return money(app,f);if(f.id==="wellness")return wellness(app,f);if(f.id==="social")return social(app,f);
  app.innerHTML=head(f)+'<p class="mute" style="margin-bottom:10px">This folder is still being made. Here’s what’s going inside.</p><ul class="soon">'+f.soon.map(s=>"<li>"+s+"</li>").join("")+"</ul>"}
@@ -45,7 +51,9 @@ function home(app){
  const html=top0()+'<h1 class="hello script"><span>Welcome, </span><span>'+esc(me())+'</span></h1>'+todayStrip()+'<ul class="folds">'+FOLDERS.map((f,i)=>'<li style="--i:'+i+'"><a class="fold" data-f="'+f.id+'" href="#/'+f.id+'" style="--tex:'+esc(tex(f.tex))+'"><span class="fbox" aria-hidden="true"><i class="ftab"></i><i class="fback"></i><i class="pap b"></i><i class="pap"></i><i class="ffront"></i></span><span class="fname">'+f.n+"<small>"+(f.soon?"Coming soon":n[f.id]||"Start here")+"</small></span></a></li>").join("")+"</ul>"
   +(last.length?'<section class="lately"><h2>Newest wishes</h2><div class="lrow">'+last.map(x=>'<a href="#/wishlist" data-list="'+esc(x.list)+'">'+pic(x)+esc(x.t.length>34?x.t.slice(0,32).trim()+"…":x.t)+"</a>").join("")+"</div></section>":"");
  // the folders only make their entrance once, and an unchanged home screen is left alone so nothing blinks
- if(html!==homeHtml){homeHtml=html;app.innerHTML=html}homeSeen=true}
+ if(html!==homeHtml){homeHtml=html;homeBox.innerHTML=html}
+ if(homeBox.parentNode!==app){homeBox.querySelectorAll(".fold").forEach(a=>a.classList.remove("open"));homeBox.querySelectorAll(".ffront").forEach(x=>x.style.viewTransitionName="");app.replaceChildren(homeBox)}
+ homeSeen=true}
 const pic=x=>x.img?'<span class="pic"><img src="'+x.img+'" alt="" loading="lazy" decoding="async"></span>':'<span class="pic none"></span>';
 const HEART='<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.300a4.800 4.800 0 0 1 8.500 3c0 6.300-8.500 11.200-8.500 11.200z"/></svg>';
 function wishlist(app,f){
@@ -75,11 +83,11 @@ function fitKeys(){if(!vv)return;const H=document.documentElement.clientHeight,k
  document.querySelectorAll("dialog").forEach(d=>{const on=d.open&&typing,was=d.classList.contains("kb");d.classList.toggle("kb",on);if(!on)return;d.style.setProperty("--kb",Math.max(0,kb)+"px");d.style.setProperty("--vh",Math.round(vv.height)+"px");
   const a=document.activeElement;if(!was&&d.contains(a))requestAnimationFrame(()=>{const f=(a.closest(".fl")||a).getBoundingClientRect(),b=d.getBoundingClientRect();d.scrollTop+=f.top-b.top-70})})}
 if(vv){vv.addEventListener("resize",fitKeys);vv.addEventListener("scroll",fitKeys)}
-addEventListener("focusin",()=>setTimeout(fitKeys,60));addEventListener("focusout",()=>setTimeout(fitKeys,60));
+addEventListener("focusin",()=>[60,350,800].forEach(t=>setTimeout(fitKeys,t)));addEventListener("focusout",()=>setTimeout(fitKeys,60));
 
 // ---------- sheets ----------
 const sheet=$("#sheet");
-function open(html,label){sheet.setAttribute("aria-label",label);sheet.innerHTML=html;if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
+function open(html,label){sheet.setAttribute("aria-label",label);sheet.innerHTML=html;if(!sheet.open){sheet.tabIndex=-1;sheet.showModal();sheet.focus()}sheet.scrollTop=0}
 sheet.addEventListener("pointerdown",e=>{sheet._out=e.target===sheet});sheet.addEventListener("click",e=>{if(e.target===sheet&&sheet._out||e.target.closest("[data-x]"))sheet.close()});
 const fl=(l,i)=>'<label class="fl"><span>'+l+"</span>"+i+"</label>";
 const confirmBtn=(b,fn)=>{b.onclick=()=>{if(b.dataset.sure)return fn();const t=b.textContent;b.dataset.sure=1;b.textContent="Tap again to delete";setTimeout(()=>{b.dataset.sure="";b.textContent=t},3500)}};
@@ -124,7 +132,7 @@ function shareSheet(l){const draw=()=>{const u=linkFor(l.id);open("<h2>Share "+e
     const r=await Acct.call("/desk/share",{list:l.id,on:on?1:0});if(r.token)links[l.id]=r.token;else delete links[l.id];Acct.wr("desk-links",links);still=true;render();if(sheet.open)draw()}
    catch(x){if($("#shon")){$("#shon").checked=!on;$("#shon").disabled=false;$("#sherr").textContent=x.status===404?"Sharing isn’t switched on at the server yet.":x.message}}};
   if(u){$("#shcopy").onclick=async()=>{try{await navigator.clipboard.writeText(u)}catch{$(".linkbox").select();document.execCommand("copy")}toast("Link copied")};if($("#shsend"))$("#shsend").onclick=()=>navigator.share({title:me()+"’s wishlist",url:u}).catch(()=>{})}};draw()}
-function settings(){open('<h2>Settings</h2><div id="acct"></div><form id="sf" style="margin-top:22px">'+fl("Name on your desk",'<input id="sn" maxlength="30" value="'+esc(me())+'">')+'<div class="foot"><span class="gap"></span><button type="button" class="btn txt" data-x>Close</button><button class="btn pri">Save</button></div></form>',"Settings");
+function settings(){open('<h2>Settings</h2><div id="acct"></div><form id="sf" style="margin-top:22px">'+fl("Name on your desk",'<input id="sn" maxlength="30" value="'+esc(me())+'">')+'<div class="foot"><small class="mute gap">Version 8</small><button type="button" class="btn txt" data-x>Close</button><button class="btn pri">Save</button></div></form>',"Settings");
  const a=$("#acct"),s=Acct.status;if(/Unknown list/.test(s))a.innerHTML='<p class="mute">Saving to your account isn’t switched on at the server yet. Everything is safe on this device.</p>';
  else Acct.mount(a);$("#sf").onsubmit=e=>{e.preventDefault();const t=$("#sn").value.trim();if(t)col.put({...(col.get("me")||{}),id:"me",k:"me",t});sheet.close()}}
 
@@ -180,17 +188,24 @@ function addLink(v){const u=cleanUrl(v);if(!v.trim())return wishSheet();if(!u)re
 
 // The folder opens, then its cover grows into the page header (and shrinks back when she returns)
 let moving=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function go(id,el){if(moving)return;moving=true;const from=route();
+let homeY=0;history.scrollRestoration="manual";
+const arrive=()=>{const id=route();arrange=false;if(id==="planner"||id==="social")palAt=0;if(/money|wellness/.test(id)&&!Vault.open)Vault.load();still=!id;render();scrollTo(0,id?0:homeY)};
+async function go(id,el){if(moving)return;if(!route())homeY=scrollY;
+ if(!id&&history.state&&history.state.desk)return history.back(); // so the phone's own back swipe stays in step
+ moving=true;
  if(id&&!el.classList.contains("fold"))el=document.querySelector('.fold[data-f="'+id+'"]')||el;
- if(id&&!calm()){el.classList.add("open");await wait(330)}
- const swap=()=>{history.pushState(null,"",id?"#/"+id:"#/");arrange=false;if(id==="planner"||id==="social")palAt=0;if(/money|wellness/.test(id)&&!Vault.open)Vault.load();still=!id;render();scrollTo(0,0);if(!id){const f=document.querySelector('.fold[data-f="'+from+'"] .ffront');if(f)f.style.viewTransitionName="cover"}else{const c=$(".cover");if(c)c.style.viewTransitionName="cover"}};
+ if(id&&!calm()){el.classList.add("open");await wait(240)}
+ const swap=()=>{history.pushState(id?{desk:1}:null,"",id?"#/"+id:"#/");arrive();const c=$(".cover");if(c&&document.startViewTransition&&!calm())c.style.viewTransitionName="cover"};
  if(!id||!document.startViewTransition||calm()){swap();moving=false}
- else{const s=id?el.querySelector(".ffront"):$(".cover");if(s)s.style.viewTransitionName="cover";const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{}).finally(()=>{$$(".cover,.ffront").forEach(x=>x.style.viewTransitionName="");moving=false})}}
-addEventListener("popstate",()=>{arrange=false;still=true;if(sheet.open)sheet.close();render();scrollTo(0,0)});
+ else{const s=el.querySelector(".ffront");if(s)s.style.viewTransitionName="cover";const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{}).finally(()=>{$$(".cover,.ffront").forEach(x=>x.style.viewTransitionName="");moving=false})}}
+addEventListener("popstate",()=>{if(sheet.open)sheet.close();arrive()});
 
 // ---------- go ----------
 let was=!!Acct.session;
 Acct.onSignIn=()=>{links={};linksAt=0;was=true;pal=null;Vault.out();render();loadLinks(true);loadPal(true);Vault.load()};
 Acct.on(()=>{if(was!==!!Acct.session){was=!!Acct.session;if(!was){links={};Acct.wr("desk-links",null);pal=null;Acct.wr("desk-pal",null);Vault.out();if(sheet.open)sheet.close()}render()}else if(!route()&&was){const b=$('.bar [data-a="settings"]');if(b)b.textContent=/Unknown list|switched on/.test(Acct.status)?"Not saving yet":/Offline/.test(Acct.status)?"Offline":"Settings"}});
-const boot=()=>Promise.all([col.ready,Promise.race([document.fonts.load("40px Aston"),wait(1500)]),wait(calm()?0:900)]).then(()=>{render();$("#splash").classList.add("off");Acct.sync();loadLinks();loadPal();Vault.load()});
-if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+const boot=()=>Promise.all([col.ready,Promise.race([document.fonts.load("40px Aston"),wait(1500)]),wait(calm()?0:550)]).then(()=>{render();$("#splash").classList.add("off");Acct.sync();loadLinks();loadPal();Vault.load()});
+// Opens instantly from the saved copy. If a newer version arrives in the first moments, switch to it; otherwise it's there next time.
+if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;let once=false;
+ addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{}));
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||once||performance.now()>20000||Vault.open||document.querySelector("dialog[open]")||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||""))return;once=true;location.reload()})}
