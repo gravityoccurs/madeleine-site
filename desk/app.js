@@ -30,20 +30,22 @@ async function loadLinks(force){if(!Acct.session||(!force&&Date.now()-linksAt<60
 const linkFor=id=>links[id]?location.origin+"/wish/#"+links[id]:"";
 
 // ---------- pages ----------
-let still=false,cur="holidays",occ="",got=false,arrange=false,busyPin=false;
+let still=false,homeHtml="",homeSeen=false,cur="holidays",occ="",got=false,arrange=false,busyPin=false;
 const route=()=>location.hash.replace(/^#\/?/,"").split("/")[0];
 const top0=()=>{const s=Acct.status,bad=/Unknown list|switched on/.test(s);return'<div class="bar"><span>'+new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})+'</span><button class="btn txt sm" data-a="settings">'+(bad?"Not saving yet":/Offline/.test(s)?"Offline":"Settings")+"</button></div>"};
 const head=(f,acts)=>'<div class="bar"><a class="btn txt sm" style="margin-left:-10px" href="#/" data-a="home">‹ Desk</a><button class="btn txt sm" data-a="settings">Settings</button></div><div class="cover" style="--tex:'+esc(tex(/stripe|black/.test(f.tex)?f.tex:"strip-"+f.tex))+'"></div><div class="ptop"><h1 class="script">'+f.n+'</h1><div class="acts">'+(acts||"")+"</div></div>";
 function render(){
- if(busyPin)return;const app=$("#app"),f=FOLDERS.find(x=>x.id===route());app.classList.toggle("still",still);still=false;
+ if(busyPin)return;const app=$("#app"),f=FOLDERS.find(x=>x.id===route());if(f||!Acct.session)homeHtml="";app.classList.toggle("still",still||(!f&&homeSeen));still=false;
  if(!Acct.session){app.innerHTML='<div class="gate">'+WINGS+'<h1 class="script">'+"Madeleine’s Desk"+'</h1><p>Your wishes, plans, and pretty things, all in one place.</p><button class="btn pri" data-a="login">Sign in</button></div>';return}
  if(!f)return home(app);if(f.id==="wishlist")return wishlist(app,f);if(f.id==="board")return board(app,f);if(f.id==="planner")return planner(app,f);if(f.id==="money")return money(app,f);if(f.id==="wellness")return wellness(app,f);if(f.id==="social")return social(app,f);
  app.innerHTML=head(f)+'<p class="mute" style="margin-bottom:10px">This folder is still being made. Here’s what’s going inside.</p><ul class="soon">'+f.soon.map(s=>"<li>"+s+"</li>").join("")+"</ul>"}
 function home(app){
  const w=of("wish").filter(x=>!x.st),n={wishlist:w.length?plural(w.length,"wish"):"",social:(x=>x?plural(x,"idea"):"")(of("post").filter(p=>p.st!=="posted").length),...(s=>({money:s,wellness:s}))(Vault.open?"Unlocked":Vault.state==="ready"?"Locked":""),planner:(x=>x?plural(x,"to-do"):"Open")(of("todo").filter(t=>!t.done).length),board:of("pin").length?plural(of("pin").length,"pin"):""};
  const last=w.sort((a,b)=>b.added-a.added).slice(0,8);
- app.innerHTML=top0()+'<h1 class="hello script"><span>Welcome, </span><span>'+esc(me())+'</span></h1>'+todayStrip()+'<ul class="folds">'+FOLDERS.map((f,i)=>'<li style="--i:'+i+'"><a class="fold" data-f="'+f.id+'" href="#/'+f.id+'" style="--tex:'+esc(tex(f.tex))+'"><span class="fbox" aria-hidden="true"><i class="ftab"></i><i class="fback"></i><i class="pap b"></i><i class="pap"></i><i class="ffront"></i></span><span class="fname">'+f.n+"<small>"+(f.soon?"Coming soon":n[f.id]||"Start here")+"</small></span></a></li>").join("")+"</ul>"
-  +(last.length?'<section class="lately"><h2>Newest wishes</h2><div class="lrow">'+last.map(x=>'<a href="#/wishlist" data-list="'+esc(x.list)+'">'+pic(x)+esc(x.t.length>34?x.t.slice(0,32).trim()+"…":x.t)+"</a>").join("")+"</div></section>":"")}
+ const html=top0()+'<h1 class="hello script"><span>Welcome, </span><span>'+esc(me())+'</span></h1>'+todayStrip()+'<ul class="folds">'+FOLDERS.map((f,i)=>'<li style="--i:'+i+'"><a class="fold" data-f="'+f.id+'" href="#/'+f.id+'" style="--tex:'+esc(tex(f.tex))+'"><span class="fbox" aria-hidden="true"><i class="ftab"></i><i class="fback"></i><i class="pap b"></i><i class="pap"></i><i class="ffront"></i></span><span class="fname">'+f.n+"<small>"+(f.soon?"Coming soon":n[f.id]||"Start here")+"</small></span></a></li>").join("")+"</ul>"
+  +(last.length?'<section class="lately"><h2>Newest wishes</h2><div class="lrow">'+last.map(x=>'<a href="#/wishlist" data-list="'+esc(x.list)+'">'+pic(x)+esc(x.t.length>34?x.t.slice(0,32).trim()+"…":x.t)+"</a>").join("")+"</div></section>":"");
+ // the folders only make their entrance once, and an unchanged home screen is left alone so nothing blinks
+ if(html!==homeHtml){homeHtml=html;app.innerHTML=html}homeSeen=true}
 const pic=x=>x.img?'<span class="pic"><img src="'+x.img+'" alt="" loading="lazy" decoding="async"></span>':'<span class="pic none"></span>';
 const HEART='<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.300a4.800 4.800 0 0 1 8.500 3c0 6.300-8.500 11.200-8.500 11.200z"/></svg>';
 function wishlist(app,f){
@@ -64,7 +66,16 @@ function wishlist(app,f){
 function toJpeg(src,max=800,cap=150000){return new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)return rej();let k=Math.min(1,max/Math.max(w,h)),q=.84,d="";
  for(let i=0;i<9;i++){const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);if(d.length<cap)return res({img:d,ar:w/h});if(q>.55)q-=.1;else k*=.82}rej()};im.src=src})}
 const fromFile=async f=>{const u=URL.createObjectURL(f);try{return await toJpeg(u)}finally{URL.revokeObjectURL(u)}};
-function sparkle(x,y,n=16){if(calm())return;for(let i=0;i<n;i++){const s=document.createElement("i"),a=Math.random()*6.28,d=50+Math.random()*110;s.className="spk";s.style.cssText="left:"+x+"px;top:"+y+"px;--s:"+(8+Math.random()*16)+"px;--dx:"+Math.cos(a)*d+"px;--dy:"+(Math.sin(a)*d-20)+"px;animation-delay:"+Math.random()*120+"ms";document.body.append(s);setTimeout(()=>s.remove(),1200)}}
+function sparkle(x,y,n=16){if(calm())return;let B=$("#sparks");if(!B){B=document.createElement("div");B.id="sparks";B.setAttribute("aria-hidden","true");document.body.append(B)}for(let i=0;i<n;i++){const s=document.createElement("i"),a=Math.random()*6.28,d=50+Math.random()*110;s.className="spk";s.style.cssText="left:"+x+"px;top:"+y+"px;--s:"+(8+Math.random()*16)+"px;--dx:"+Math.cos(a)*d+"px;--dy:"+(Math.sin(a)*d-20)+"px;animation-delay:"+Math.random()*120+"ms";B.append(s);setTimeout(()=>s.remove(),1200)}}
+
+// ---------- keep pop-ups above the phone keyboard ----------
+// The keyboard covers the bottom of the page without resizing it, so measure what is still visible and lift the pop-up into it.
+const vv=window.visualViewport;
+function fitKeys(){if(!vv)return;const H=document.documentElement.clientHeight,kb=Math.round(H-vv.height-vv.offsetTop),typing=vv.scale<1.05&&H-vv.height>120&&!!document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+ document.querySelectorAll("dialog").forEach(d=>{const on=d.open&&typing,was=d.classList.contains("kb");d.classList.toggle("kb",on);if(!on)return;d.style.setProperty("--kb",Math.max(0,kb)+"px");d.style.setProperty("--vh",Math.round(vv.height)+"px");
+  const a=document.activeElement;if(!was&&d.contains(a))requestAnimationFrame(()=>{const f=(a.closest(".fl")||a).getBoundingClientRect(),b=d.getBoundingClientRect();d.scrollTop+=f.top-b.top-70})})}
+if(vv){vv.addEventListener("resize",fitKeys);vv.addEventListener("scroll",fitKeys)}
+addEventListener("focusin",()=>setTimeout(fitKeys,60));addEventListener("focusout",()=>setTimeout(fitKeys,60));
 
 // ---------- sheets ----------
 const sheet=$("#sheet");
@@ -173,9 +184,9 @@ async function go(id,el){if(moving)return;moving=true;const from=route();
  if(id&&!el.classList.contains("fold"))el=document.querySelector('.fold[data-f="'+id+'"]')||el;
  if(id&&!calm()){el.classList.add("open");await wait(330)}
  const swap=()=>{history.pushState(null,"",id?"#/"+id:"#/");arrange=false;if(id==="planner"||id==="social")palAt=0;if(/money|wellness/.test(id)&&!Vault.open)Vault.load();still=!id;render();scrollTo(0,0);if(!id){const f=document.querySelector('.fold[data-f="'+from+'"] .ffront');if(f)f.style.viewTransitionName="cover"}else{const c=$(".cover");if(c)c.style.viewTransitionName="cover"}};
- if(!document.startViewTransition||calm()){swap();moving=false}
+ if(!id||!document.startViewTransition||calm()){swap();moving=false}
  else{const s=id?el.querySelector(".ffront"):$(".cover");if(s)s.style.viewTransitionName="cover";const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{}).finally(()=>{$$(".cover,.ffront").forEach(x=>x.style.viewTransitionName="");moving=false})}}
-addEventListener("popstate",()=>{arrange=false;if(sheet.open)sheet.close();render();scrollTo(0,0)});
+addEventListener("popstate",()=>{arrange=false;still=true;if(sheet.open)sheet.close();render();scrollTo(0,0)});
 
 // ---------- go ----------
 let was=!!Acct.session;
