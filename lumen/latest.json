@@ -1,4 +1,4 @@
 {
- "release": "{\"version\": \"0.5.0\", \"file\": \"Lumen-0.5.0.exe\", \"size\": 1785344, \"sha256\": \"2dbf5d65e50643222d3cbe53eda9a1f62c5174c2fafdf206fa26e59cb178d7bf\", \"notes\": [\"Reply to Discord messages from the notification, or mark them as read\", \"Window previews when you point at an app on the bar\", \"An apps menu on the Windows key, a control center, and a calendar\", \"Lyrics that follow the song, in the music player\", \"Switch your speakers and microphone from the volume panel\", \"A file shelf: drop files on the island, drag them out later\", \"Your Discord call on the bar, with its timer and mute\"]}",
- "sig": "e5ed13ce37b1d106940973bd85baa29bd067cf34cb473d08e4b0c01362ec8603dd92dcee80228b56ce221dd57499c6b046acba4331641a7995f705eeafdac98f"
+ "release": "{\"version\": \"0.6.0\", \"file\": \"Lumen-0.6.0.exe\", \"size\": 1857536, \"sha256\": \"a154059fc66960073f1edfc8b238f2753fec1dd4eec5b4a93b3ac67bc9d215bb\", \"notes\": [\"Right-click menus are glass now\", \"A glass volume pop-up for your volume keys\", \"A glass Alt+Tab with live pictures of your windows\", \"Clipboard history on Windows+V\", \"See-through File Explorer and other apps. Both start off: Settings, then Windows\"]}",
+ "sig": "430d7d943de842c5ca3b05d2a5909f8aa62e2e2ec4f2d4ecc494ff804cf763e29a241068e5a79ae026ac22d982640b4eefe3d88a8c51334bf9b27f5e10df258e"
 }
